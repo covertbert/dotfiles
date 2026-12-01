@@ -61,8 +61,19 @@
       "approveTools": ["mutate", "intent"]
     },
     "aws": {
-      "url": "https://aws-mcp.eu-central-1.api.aws/mcp?oauth=initialize",
-      "auth": "oauth",
+      "command": "uvx",
+      "args": [
+        "--python",
+        "3.12",
+        "mcp-proxy-for-aws-cli@2.0.0",
+        "https://aws-mcp.eu-central-1.api.aws/mcp",
+        "--region",
+        "eu-central-1",
+        "--disable-telemetry"
+      ],
+      "env": {
+        "AWS_MCP_PROXY_PROFILES": "prod-read tmp-120579156323-AR_Read tmp-120579156323-AR_Write"
+      },
       "lifecycle": "lazy"
     },
     "homeassistant": {

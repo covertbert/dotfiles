@@ -535,6 +535,7 @@ Then attach from another machine with `herdr --remote workbox`.
 | `linearb`         | Remote MCP at `https://mcp.linearb.io/mcp`, reads `LINEARB_API_KEY`                     |
 | `datadog`         | Remote EU MCP at `https://mcp.datadoghq.eu/v1/mcp`, reads `DD_API_KEY` and `DD_APP_KEY` |
 | `spacelift`       | Remote MCP at `https://airtimerewards.app.spacelift.io/mcp`, OAuth                      |
+| `aws`             | AWS SigV4 proxy via `uvx`, reads local IAM Identity Center profiles                     |
 | `dbhub`           | Local `npx @bytebase/dbhub`, reads Zsh environment secrets                              |
 
 **LinearB setup:**
@@ -562,6 +563,15 @@ Write tools `mutate` and `intent` require explicit approval in Pi.
 4. Verify with `mcp({ connect: "datadog" })`, then search and call a harmless read-only tool.
 
 Datadog starts with default `core` toolset. Add named toolsets only when needed; avoid `toolsets=all` unless broad tool discovery is required.
+
+**AWS MCP setup:**
+
+1. Install the Homebrew dependencies and deploy the MCP config. The proxy runs via `uvx` and uses Python 3.12.
+2. Configure local IAM Identity Center profiles in `~/.aws/config`: `prod-read` (production `AR_Read`), `tmp-120579156323-AR_Read` (staging `AR_Read`), and `tmp-120579156323-AR_Write` (staging `AR_Write`). The proxy reads the CLI's SSO cache; it does not use MCP OAuth or the default `aws login` session.
+3. Run `/reload` in Pi after deploying the config. Ask Pi for the AWS task and environment, such as “AWS staging: upload these files to the public-assets bucket.” Pi checks the role and account before writes.
+4. If the SSO session expires, refresh it with `aws sso login --profile <profile>` for the requested environment. The proxy reads the refreshed session on subsequent requests.
+
+Calls default to `prod-read` when `aws_profile` is omitted. Staging and staging writes require explicit profile selection. No production write profile is exposed.
 
 **Zorro production database setup:**
 
