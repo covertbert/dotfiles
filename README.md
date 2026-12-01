@@ -567,11 +567,11 @@ Datadog starts with default `core` toolset. Add named toolsets only when needed;
 **AWS MCP setup:**
 
 1. Install the Homebrew dependencies and deploy the MCP config. The proxy runs via `uvx` and uses Python 3.12.
-2. Configure local IAM Identity Center profiles in `~/.aws/config`: `prod-read` (production `AR_Read`), `tmp-120579156323-AR_Read` (staging `AR_Read`), and `tmp-120579156323-AR_Write` (staging `AR_Write`). The proxy reads the CLI's SSO cache; it does not use MCP OAuth or the default `aws login` session.
+2. Configure local IAM Identity Center profiles in `~/.aws/config`: `prod-read` and `prod-write` (production `805943012751`), `tmp-120579156323-AR_Read` and `tmp-120579156323-AR_Write` (staging `120579156323`). The proxy reads the CLI's SSO cache; it does not use MCP OAuth or the default `aws login` session.
 3. Run `/reload` in Pi after deploying the config. Ask Pi for the AWS task and environment, such as “AWS staging: upload these files to the public-assets bucket.” Pi checks the role and account before writes.
 4. If the SSO session expires, refresh it with `aws sso login --profile <profile>` for the requested environment. The proxy reads the refreshed session on subsequent requests.
 
-Calls default to `prod-read` when `aws_profile` is omitted. Staging and staging writes require explicit profile selection. No production write profile is exposed.
+Calls default to `prod-read` when `aws_profile` is omitted. Every other profile, including both write profiles, requires explicit selection. Production writes also need per-action approval, and a refused read is never a reason to retry under a write profile.
 
 **Zorro production database setup:**
 

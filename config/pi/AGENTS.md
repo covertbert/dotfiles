@@ -59,8 +59,9 @@ When an OAuth-backed MCP server reports it is not authenticated (`auth_required`
 
 AWS MCP uses the SigV4 proxy with IAM Identity Center profiles, not browser OAuth or the default `aws login` session.
 
-- Select `aws_profile` explicitly: `prod-read` for production reads, `tmp-120579156323-AR_Read` for staging reads, and `tmp-120579156323-AR_Write` for approved staging writes. The proxy does not expose a production write profile.
+- Select `aws_profile` explicitly: `prod-read` for production reads, `prod-write` for approved production writes, `tmp-120579156323-AR_Read` for staging reads, and `tmp-120579156323-AR_Write` for approved staging writes. Omitting the parameter uses `prod-read`.
 - Before any write, run `sts:GetCallerIdentity` through AWS MCP with the same profile. Verify the expected account and role; staging is `120579156323`, production is `805943012751`. Tool discovery does not verify credentials.
+- Production writes need the user's approval for that specific action, and the `prod-write` profile has to be selected explicitly. Never fall back to a write profile because a read call was denied.
 - If AWS MCP reports expired SSO credentials, refresh the named profile once with `aws sso login --profile <profile>` after approval, then rerun the identity check. If it still fails, report the exact blocker rather than trying another login flow or profile.
 
 ## Workflow

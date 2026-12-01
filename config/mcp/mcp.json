@@ -72,7 +72,7 @@
         "--disable-telemetry"
       ],
       "env": {
-        "AWS_MCP_PROXY_PROFILES": "prod-read tmp-120579156323-AR_Read tmp-120579156323-AR_Write"
+        "AWS_MCP_PROXY_PROFILES": "prod-read prod-write tmp-120579156323-AR_Read tmp-120579156323-AR_Write"
       },
       "lifecycle": "lazy"
     },
