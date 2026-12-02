@@ -1,7 +1,11 @@
 # Repository instructions
 
-## Aliases
+## `sync` means file sync, not Git
 
-- `sync` (also `dot sync`) means: stage all changes, commit with a Conventional Commit message describing the change, and push to the current branch's remote.
+`sync` refers to the `dotfiles sync` command in `bin/dotfiles`, which copies files between this repository and the system. Variants: `sync` (interactive per item), `sync --to system` (alias `deploy`), `sync --to repo` (alias `backfill`).
+
+It does not commit or push. Repository edits reach the system only after `dotfiles sync --to system` (or `dotfiles deploy`) runs, so a deploy is required before shell changes take effect.
+
+Git operations are separate and only run when explicitly requested ("commit", "push", "MR", "sync to git").
 
 Follow the `git-workflow` skill for branch, commit message, and push steps.
