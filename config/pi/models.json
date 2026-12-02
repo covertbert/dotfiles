@@ -27,10 +27,16 @@
             "cacheWrite": 0
           },
           "compat": {
-            "thinkingFormat": "qwen",
+            "thinkingFormat": "openai",
             "supportsDeveloperRole": false,
             "supportsStore": false,
-            "supportsReasoningEffort": false
+            "supportsReasoningEffort": true
+          },
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": null,
+            "high": null,
+            "xhigh": "xhigh"
           }
         },
         {
@@ -47,13 +53,15 @@
             "cacheWrite": 0
           },
           "compat": {
-            "thinkingFormat": "deepseek",
+            "thinkingFormat": "openai",
             "supportsDeveloperRole": false,
             "supportsStore": false,
             "supportsReasoningEffort": true
           },
           "thinkingLevelMap": {
-            "medium": "high",
+            "off": "none",
+            "minimal": null,
+            "medium": null,
             "xhigh": "xhigh",
             "max": "max"
           }
@@ -75,6 +83,14 @@
             "supportsDeveloperRole": false,
             "supportsStore": false,
             "supportsReasoningEffort": false
+          },
+          "thinkingLevelMap": {
+            "minimal": null,
+            "low": null,
+            "medium": null
+          },
+          "samplingParamsByThinkingLevel": {
+            "off": { "reasoning_effort": "none" }
           }
         }
       ]

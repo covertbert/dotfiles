@@ -390,6 +390,8 @@ The machine must stay awake to serve pi-web. Clamshell mode with an external dis
 | `themes/`       | UI themes                                                                                                    |
 | `zsh-shell`     | Shell config for Pi's embedded shell                                                                         |
 
+RunInfra's [Chat Completions API](https://www.rightnowai.co/docs/open-models/chat-completions#turning-reasoning-off) uses `reasoning_effort: "none"` for Pi's `off` level; vendor thinking switches do not disable reasoning. Ornith's `high` uses the model's default reasoning without sending an effort value. RunInfra does not advertise adjustable reasoning tiers for Ornith.
+
 **Installed packages** (from `settings.json`):
 
 - `pi-caveman` — caveman mode responses
@@ -404,11 +406,11 @@ The machine must stay awake to serve pi-web. Clamshell mode with an external dis
 
 `pi-subagents` is pinned in `config/pi/settings.json` with `subagents.disableBuiltins: true`, so the packaged builtin agents are not discoverable. Only `config/pi/agents/` definitions are offered:
 
-| Agent          | Model                                   | Purpose                                                                                           |
-| -------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `worker`       | `openai/gpt-6.2-sol` (medium)           | Implements one bounded batch of changes and verifies it with the repository's own checks          |
-| `git-workflow` | `runinfra/deepseek-v4-1-flash` (low)    | Executes the `git-workflow` skill: branch, commit, push, and MR actions inside its tripwire rules |
-| `investigator` | `runinfra/deepseek-v4-1-flash` (medium) | Read-only investigation of code, CI and infrastructure evidence, logs, docs, and MCP systems      |
+| Agent          | Model                                 | Purpose                                                                                           |
+| -------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `worker`       | `openai/gpt-6.2-sol` (medium)         | Implements one bounded batch of changes and verifies it with the repository's own checks          |
+| `git-workflow` | `runinfra/deepseek-v4-1-flash` (low)  | Executes the `git-workflow` skill: branch, commit, push, and MR actions inside its tripwire rules |
+| `investigator` | `runinfra/deepseek-v4-1-flash` (high) | Read-only investigation of code, CI and infrastructure evidence, logs, docs, and MCP systems      |
 
 The `git-workflow` skill delegates to its agent when a `subagent` tool is available and falls back to running the workflow directly when it is not. The investigator has no mutating authority in its contract, but the generic `mcp` tool still exposes each server's mutating methods.
 
