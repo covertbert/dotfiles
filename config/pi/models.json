@@ -50,7 +50,12 @@
             "thinkingFormat": "deepseek",
             "supportsDeveloperRole": false,
             "supportsStore": false,
-            "supportsReasoningEffort": false
+            "supportsReasoningEffort": true
+          },
+          "thinkingLevelMap": {
+            "medium": "high",
+            "xhigh": "xhigh",
+            "max": "max"
           }
         },
         {
