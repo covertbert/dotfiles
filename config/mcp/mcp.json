@@ -99,6 +99,20 @@
       "lifecycle": "lazy",
       "requestTimeoutMs": 30000
     },
+    "netlify": {
+      "url": "https://mcp.netlify.com/mcp",
+      "auth": "oauth",
+      "lifecycle": "lazy",
+      "approveTools": [
+        "deploy-*",
+        "create-*",
+        "manage-*",
+        "update-*",
+        "change-*",
+        "initialize-*",
+        "import-*"
+      ]
+    },
     "loomi-connect-uk": {
       "url": "https://uk.connect.loomi.ai/mcp",
       "auth": "oauth",
