@@ -84,21 +84,27 @@ _gitlab_main_push_json() {
 }
 
 # Add or remove the authenticated user from the explicit push allowlist of the
-# current repository's `main` protection rule. Removing the entry does not
-# guarantee pushes are blocked: matching roles, groups, or other rules can still
-# grant access, so the command reports allowlist membership, not effective
-# permission. Requires GitLab Premium or Ultimate, an account allowed to edit
-# the rule, and a project on the GitLab host configured for this repository.
+# current repository's protection rule. Removing the entry does not guarantee
+# pushes are blocked: matching roles, groups, or other rules can still grant
+# access, so the command reports allowlist membership, not effective permission.
+# Requires GitLab Premium or Ultimate, an account allowed to edit the rule, and a
+# project on the GitLab host configured for this repository.
+#
+# The protected branch is the repository's default branch when it carries a rule,
+# otherwise the only protected branch, otherwise the branch named in the second
+# argument. Wildcard and inherited group protection is refused.
 # `gitlab-main-push status` reports membership without changing anything.
 gitlab-main-push() {
 	local action="${1:-toggle}"
-	local project_json user_json branch_json ids payload response
-	local project_id project_path user_id login ids_text want dep
+	local branch="${2:-}"
+	local project_json user_json branch_json protected_json ids payload response
+	local project_id project_path user_id login ids_text want dep default_branch
+	local -a protected_names
 
 	case "$action" in
 	status | toggle) ;;
 	*)
-		print -u2 "usage: gitlab-main-push [status]"
+		print -u2 "usage: gitlab-main-push [status] [branch]"
 		return 2
 		;;
 	esac
@@ -122,6 +128,27 @@ gitlab-main-push() {
 	}
 	project_path=$(jq -r '.path_with_namespace // "unknown project"' <<<"$project_json")
 
+	protected_json=$(_gitlab_main_push_json "projects/${project_id}/protected_branches") || {
+		print -u2 "gitlab-main-push: cannot list protected branches for ${project_path}"
+		return 1
+	}
+	protected_names=(${(f)"$(jq -r '.[] | .name // empty' <<<"$protected_json" 2>/dev/null)"})
+	if [[ -z "$branch" ]]; then
+		default_branch=$(jq -r '.default_branch // empty' <<<"$project_json")
+		if ((protected_names[(Ie)$default_branch])); then
+			branch=$default_branch
+		elif ((${#protected_names} == 1)); then
+			branch=${protected_names[1]}
+		else
+			print -u2 "gitlab-main-push: cannot pick a protected branch for ${project_path} (protected: ${protected_names[*]}); pass one: gitlab-main-push ${action} <branch>"
+			return 1
+		fi
+	fi
+	if ((! protected_names[(Ie)$branch])); then
+		print -u2 "gitlab-main-push: '${branch}' is not a protected branch of ${project_path} (protected: ${protected_names[*]:-none})"
+		return 1
+	fi
+
 	user_json=$(_gitlab_main_push_json user) || return 1
 	user_id=$(jq -er '.id | select(type == "number")' <<<"$user_json" 2>/dev/null) || {
 		print -u2 "gitlab-main-push: unexpected user response"
@@ -129,8 +156,8 @@ gitlab-main-push() {
 	}
 	login=$(jq -r '.username // "unknown user"' <<<"$user_json")
 
-	branch_json=$(_gitlab_main_push_json "projects/${project_id}/protected_branches/main") || {
-		print -u2 "gitlab-main-push: cannot read the protected branch 'main' for ${project_path}"
+	branch_json=$(_gitlab_main_push_json "projects/${project_id}/protected_branches/${branch}") || {
+		print -u2 "gitlab-main-push: cannot read the protected branch '${branch}' for ${project_path}"
 		return 1
 	}
 	if ! jq -e '.push_access_levels | type == "array"' >/dev/null 2>&1 <<<"$branch_json"; then
@@ -138,7 +165,7 @@ gitlab-main-push() {
 		return 1
 	fi
 	if [[ "$(jq -r '.inherited // false' <<<"$branch_json")" == true ]]; then
-		print -u2 "gitlab-main-push: protection for 'main' is inherited from a parent group; change it there"
+		print -u2 "gitlab-main-push: protection for '${branch}' is inherited from a parent group; change it there"
 		return 1
 	fi
 
@@ -151,9 +178,9 @@ gitlab-main-push() {
 
 	if [[ "$action" == status ]]; then
 		if [[ "$ids" == "[]" ]]; then
-			print -r -- "${project_path} main: ${login} is not in the explicit push allowlist"
+			print -r -- "${project_path} ${branch}: ${login} is not in the explicit push allowlist"
 		else
-			print -r -- "${project_path} main: ${login} is in the explicit push allowlist (ids: ${ids_text})"
+			print -r -- "${project_path} ${branch}: ${login} is in the explicit push allowlist (ids: ${ids_text})"
 		fi
 		return 0
 	fi
@@ -177,9 +204,9 @@ gitlab-main-push() {
 	}
 
 	if ! response=$(print -r -- "$payload" | glab api --method PATCH \
-		"projects/${project_id}/protected_branches/main" \
+		"projects/${project_id}/protected_branches/${branch}" \
 		--header 'Content-Type: application/json' --input - 2>&1); then
-		print -u2 "gitlab-main-push: update of ${project_path} main failed"
+		print -u2 "gitlab-main-push: update of ${project_path} ${branch} failed"
 		print -u2 "$response"
 		return 1
 	fi
@@ -193,9 +220,9 @@ gitlab-main-push() {
 	fi
 
 	if [[ "$want" == true ]]; then
-		print -r -- "${project_path} main: added ${login} to the explicit push allowlist"
+		print -r -- "${project_path} ${branch}: added ${login} to the explicit push allowlist"
 	else
-		print -r -- "${project_path} main: removed ${login} from the explicit push allowlist"
-		print -r -- "note: pushes to 'main' may still be allowed by roles, groups, or other rules"
+		print -r -- "${project_path} ${branch}: removed ${login} from the explicit push allowlist"
+		print -r -- "note: pushes to '${branch}' may still be allowed by roles, groups, or other rules"
 	fi
 }

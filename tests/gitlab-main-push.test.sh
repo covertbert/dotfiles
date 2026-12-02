@@ -71,8 +71,15 @@ case "$endpoint" in
 user)
 	cat "$MOCK_STATE/user.json"
 	;;
-"projects/${MOCK_PROJECT_ID}/protected_branches/main")
-	[[ "${MOCK_FAIL_BRANCH:-0}" == "1" ]] && { printf 'main is not protected\n' >&2; exit 1; }
+"projects/${MOCK_PROJECT_ID}/protected_branches")
+	if [[ -f "$MOCK_STATE/protected.json" ]]; then
+		cat "$MOCK_STATE/protected.json"
+	else
+		jq -c '[{name: .name}]' "$MOCK_STATE/branch.json" 2>/dev/null || printf '[]\n'
+	fi
+	;;
+"projects/${MOCK_PROJECT_ID}/protected_branches/"*)
+	[[ "${MOCK_FAIL_BRANCH:-0}" == "1" ]] && { printf 'branch is not protected\n' >&2; exit 1; }
 	[[ "$method" == "PATCH" ]] && apply_patch
 	cat "$MOCK_STATE/branch.json"
 	;;
@@ -112,6 +119,19 @@ new_case() {
 
 seed_branch() {
 	printf '%s\n' "$1" >"$MOCK_STATE/branch.json"
+}
+
+# Set the project's default branch and, optionally, the full protected list.
+seed_project() {
+	local default_branch="${1:-}"
+	if [[ -n "$default_branch" ]]; then
+		jq --arg b "$default_branch" '.default_branch = $b' "$MOCK_STATE/project.json" >"$MOCK_STATE/project.next"
+		mv "$MOCK_STATE/project.next" "$MOCK_STATE/project.json"
+	fi
+}
+
+seed_protected() {
+	printf '%s\n' "$1" >"$MOCK_STATE/protected.json"
 }
 
 run_main_push() {
@@ -276,5 +296,50 @@ unset MOCK_FAIL_PATCH
 [[ "$output" == *"update of group/project main failed"* ]] || fail "PATCH failure was not reported: $output"
 [[ "$output" != *"added bertie"* ]] || fail "success message printed after a rejected PATCH"
 pass "rejected PATCH fails without reporting success"
+
+# A default branch other than main is used when it carries the rule.
+new_case dev-branch
+seed_project dev
+seed_branch '{"name":"dev","push_access_levels":[{"id":1,"access_level":40}]}'
+output="$(run_main_push)"
+[[ "$output" == *"group/project dev: added bertie to the explicit push allowlist"* ]] ||
+	fail "default branch dev was not used: $output"
+grep -q 'projects/555/protected_branches/dev' "$MOCK_GLAB_LOG" || fail "dev protection rule was not requested"
+pass "uses the protected default branch instead of main"
+
+# An unprotected default branch falls back to the only protected branch.
+new_case fallback-single
+seed_project main
+seed_branch '{"name":"master","push_access_levels":[{"id":1,"access_level":40}]}'
+seed_protected '[{"name":"master"}]'
+output="$(run_main_push)"
+[[ "$output" == *"group/project master: added bertie"* ]] || fail "sole protected branch was not used: $output"
+pass "falls back to the only protected branch"
+
+# Ambiguous protection refuses until a branch is named explicitly.
+new_case ambiguous
+seed_project main
+seed_branch '{"name":"dev","push_access_levels":[{"id":1,"access_level":40}]}'
+seed_protected '[{"name":"dev"},{"name":"release"}]'
+if output="$(run_main_push 2>&1)"; then
+	fail "command picked a branch from several protected ones"
+fi
+[[ "$output" == *"pass one: gitlab-main-push"* ]] || fail "ambiguous protection error missing: $output"
+[[ ! -f "$MOCK_STATE/payload.json" ]] || fail "write attempted with ambiguous protection"
+output="$(run_main_push toggle dev)"
+[[ "$output" == *"group/project dev: added bertie"* ]] || fail "explicit branch was not honoured: $output"
+pass "requires an explicit branch when several are protected"
+
+# A branch without a protection rule is refused before any write.
+new_case unprotected-branch
+seed_project dev
+seed_branch '{"name":"dev","push_access_levels":[{"id":1,"access_level":40}]}'
+seed_protected '[{"name":"dev"}]'
+if output="$(run_main_push toggle main 2>&1)"; then
+	fail "command accepted an unprotected branch"
+fi
+[[ "$output" == *"'main' is not a protected branch"* ]] || fail "unprotected branch error missing: $output"
+[[ ! -f "$MOCK_STATE/payload.json" ]] || fail "write attempted on an unprotected branch"
+pass "refuses a branch without a protection rule"
 
 printf '1..%d\n' "$PASS_COUNT"
