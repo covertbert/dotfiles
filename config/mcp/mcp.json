@@ -113,6 +113,22 @@
         "import-*"
       ]
     },
+    "prismic": {
+      "url": "https://mcp.prismic.io/mcp",
+      "auth": "oauth",
+      "lifecycle": "lazy",
+      "approveTools": [
+        "publish_*",
+        "delete_*",
+        "archive_*",
+        "create_*",
+        "update_*",
+        "replace_*",
+        "restore_*",
+        "upload_*",
+        "submit_feedback"
+      ]
+    },
     "loomi-connect-uk": {
       "url": "https://uk.connect.loomi.ai/mcp",
       "auth": "oauth",
