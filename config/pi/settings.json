@@ -9,8 +9,7 @@
     "openai/gpt-6.2-astra",
     "openai/gpt-6.1-terra",
     "runinfra/qwen3-8-27b",
-    "runinfra/deepseek-v4-1-flash",
-    "llama.cpp/*"
+    "runinfra/deepseek-v4-1-flash"
   ],
   "extensions": ["-builtin:mcp"],
   "packages": [
