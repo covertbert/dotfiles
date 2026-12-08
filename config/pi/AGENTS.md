@@ -1,6 +1,7 @@
 ## Communication
 
-- Use caveman mode by default for all responses unless I say "normal mode" or "stop caveman".
+- Use simplified technical English in replies and plans. Write short, complete sentences. Prefer active voice and use precise, consistent technical terms.
+- In replies, lead with the answer. In replies and plans, keep details that affect a decision, action, or risk. Avoid filler and repetition.
 
 ## Engineering Writing (repository prose)
 

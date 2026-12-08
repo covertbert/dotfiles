@@ -13,7 +13,6 @@
   ],
   "extensions": ["-builtin:mcp"],
   "packages": [
-    "npm:pi-caveman",
     "npm:pi-mcp-adapter",
     "npm:pi-powerline-footer",
     "npm:pi-frontend-create",
@@ -37,10 +36,6 @@
     "transcriptMaxLines": 2000,
     "transcriptMaxBytes": 524288
   },
-  "workingVibe": "caveman",
-  "workingVibeMode": "file",
-  "workingVibeFallback": "Working",
-  "workingVibeMaxLength": 65,
   "theme": "dark",
   "steeringMode": "all"
 }

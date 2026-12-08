@@ -381,7 +381,7 @@ The machine must stay awake to serve pi-web. Clamshell mode with an external dis
 | --------------- | ------------------------------------------------------------------------------------------------------------ |
 | `settings.json` | Agent settings: default model (`claude-fable-5-1`), enabled models, packages, UI options                     |
 | `models.json`   | RunInfra endpoints and model limits. Anthropic and OpenAI use Pi's built-in providers                        |
-| `AGENTS.md`     | Global agent instructions: caveman mode, commit rules, context protection                                    |
+| `AGENTS.md`     | Global agent instructions: simplified technical English for replies and plans, Git workflow, context limits  |
 | `agents/`       | Custom subagents: `worker` writer, `git-workflow` executor and read-only `investigator`                      |
 | `skills/`       | Skill definitions, including `airtime-mobile`, `coderabbit-review`, `git-workflow` and repository toolchains |
 | `prompts/`      | Custom prompt templates, including `/coderabbit` and `/ui-rebuild`                                           |
@@ -393,7 +393,6 @@ RunInfra's [Chat Completions API](https://www.rightnowai.co/docs/open-models/cha
 
 **Installed packages** (from `settings.json`):
 
-- `pi-caveman` — caveman mode responses
 - `pi-mcp-adapter` — MCP server integration
 - `@feniix/pi-notion` — Notion integration
 - `pi-powerline-footer` — powerline status bar
@@ -417,7 +416,7 @@ After changing an agent definition, run `/reload`; the plugin only re-reads agen
 
 ### Ponytail
 
-Ponytail runs alongside Caveman: Caveman keeps responses terse while Ponytail prefers smallest safe code change. Package source is pinned in `config/pi/settings.json`; Pi installs it under `~/.pi/agent/npm/`, which remains local and is not synced. `config/ponytail/config.json` sets synced default mode.
+Ponytail instructs Pi to prefer the smallest safe code change. The package version is pinned in `config/pi/settings.json`. Pi installs it under `~/.pi/agent/npm/`, which dotfiles does not sync. `config/ponytail/config.json` sets the default mode.
 
 ```sh
 /ponytail status
