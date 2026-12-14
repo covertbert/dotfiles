@@ -26,6 +26,7 @@ config|file|config/ponytail/config.json|${home}/.config/ponytail/config.json|
 config|file|config/zsh/.zshrc|${home}/.zshrc|
 config|dir|config/zsh|${home}/.config/zsh|
 config|file|config/ssh/config|${home}/.ssh/config|
+config|file|config/aws/prod-admin.conf|${home}/.aws/prod-admin.conf|
 config|file|config/gnupg/gpg.conf|${home}/.gnupg/gpg.conf|
 config|file|config/gnupg/gpg-agent.conf|${home}/.gnupg/gpg-agent.conf|
 config|file|config/gnupg/dirmngr.conf|${home}/.gnupg/dirmngr.conf|
