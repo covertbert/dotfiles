@@ -9,10 +9,10 @@ DOTFILES_SECRETS_ITEM="${DOTFILES_SECRETS_ITEM:-dotfiles-env}"
 
 # Run a command with every field of the secrets item exported into it, and
 # only into it: the subshell keeps the values out of the interactive shell.
-# Fields whose labels are not valid variable names, such as 1Password's
-# default notes field, are skipped. The command does not run if 1Password
-# cannot be read. Values go through pipes, not here-strings, because zsh
-# writes here-strings to temporary files.
+# The notes field and fields whose labels are not valid variable names are
+# skipped. The command does not run if 1Password cannot be read. Values go
+# through pipes, not here-strings, because zsh writes here-strings to
+# temporary files.
 withsecrets() {
 	if (($# == 0)); then
 		print -u2 "usage: withsecrets <command> [args...]"
@@ -23,7 +23,7 @@ withsecrets() {
 		json=$(op item get "$DOTFILES_SECRETS_ITEM" --vault "$DOTFILES_SECRETS_VAULT" --reveal --format json) || exit
 		while IFS= read -r -d '' k && IFS= read -r -d '' v; do
 			export "$k=$v"
-		done < <(print -r -- "$json" | jq -j '.fields[] | select(.label // "" | test("^[A-Za-z_][A-Za-z0-9_]*$")) | select(.value != null) | .label, "\u0000", .value, "\u0000"')
+		done < <(print -r -- "$json" | jq -j '.fields[] | select(.purpose != "NOTES") | select(.label // "" | test("^[A-Za-z_][A-Za-z0-9_]*$")) | select(.value != null) | .label, "\u0000", .value, "\u0000"')
 		unset json
 		"$@"
 	)
