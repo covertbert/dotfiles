@@ -498,12 +498,21 @@ Then attach from another machine with `herdr --remote workbox`.
 | ----------------- | --------------------------------------------------------------------------------------- |
 | `chrome-devtools` | `npx -y chrome-devtools-mcp@latest`                                                     |
 | `gitlab`          | `npx -y @zereight/mcp-gitlab`, reads `GITLAB_PERSONAL_ACCESS_TOKEN`                     |
+| `gitguardian`     | Remote US MCP at `https://mcp.gitguardian.com/mcp`, OAuth                               |
 | `notion`          | Remote MCP at `https://mcp.notion.com/mcp`, OAuth                                       |
 | `linearb`         | Remote MCP at `https://mcp.linearb.io/mcp`, reads `LINEARB_API_KEY`                     |
 | `datadog`         | Remote EU MCP at `https://mcp.datadoghq.eu/v1/mcp`, reads `DD_API_KEY` and `DD_APP_KEY` |
 | `spacelift`       | Remote MCP at `https://airtimerewards.app.spacelift.io/mcp`, OAuth                      |
 | `aws`             | AWS SigV4 proxy via `uvx`, reads local IAM Identity Center profiles                     |
 | `dbhub`           | Local `npx @bytebase/dbhub`, reads Zsh environment secrets                              |
+
+**GitGuardian setup:**
+
+1. Run `dotfiles deploy`, then restart Pi or run `/reload`.
+2. Connect `gitguardian` and complete OAuth in the browser. Select the intended workspace and use read-only incident access when available.
+3. Verify the account and workspace with the server's identity tool before investigating incidents.
+
+Incident details may enter the model context. Avoid retrieving secret values unless needed. Mutating tools require approval; revoking a secret can disrupt services. The hosted MCP server is in beta.
 
 **LinearB setup:**
 
