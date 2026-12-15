@@ -8,16 +8,15 @@ My personal macOS dotfiles. One command to go from a blank Mac to a fully config
 
 ## 🗺️ What's managed
 
-| Area                  | What it covers                                                                                           |
-| --------------------- | -------------------------------------------------------------------------------------------------------- |
-| 🐚 **ZSH**            | `.zshrc`, aliases, functions, plugins, prompt, fnm, plus private `.zshrc.local` backup through 1Password |
-| 🧬 **Git**            | `.gitconfig` with delta diffs, SSH commit signing, branch/push defaults, includes                        |
-| 🍎 **macOS defaults** | Keyboard, Finder, Dock, screenshots, Trash, software updates, Chrome, Transmission                       |
-| 🍺 **Homebrew**       | CLI tools (`Brewfile`) and GUI apps/fonts (`Caskfile`)                                                   |
-| 🖥️ **Terminal**       | Hyper config, Ghostty config, Starship theme                                                             |
-| 🤖 **Pi agent**       | Settings, models, AGENTS.md, skills, prompts, extensions; Anthropic API key from private `.zshrc.local`  |
-| 🔌 **MCP**            | Shared MCP server config (Chrome DevTools, GitLab, Notion, LinearB, Datadog, Spacelift)                  |
-| 📱 **pi-web**         | Browser/mobile UI for Pi as a LaunchAgent, exposed only over the Tailscale tailnet                       |
+| Area                  | What it covers                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| 🐚 **ZSH**            | `.zshrc`, aliases, functions, plugins, prompt, fnm, plus API keys loaded from 1Password per command |
+| 🧬 **Git**            | `.gitconfig` with delta diffs, SSH commit signing, branch/push defaults, includes                   |
+| 🍎 **macOS defaults** | Keyboard, Finder, Dock, screenshots, Trash, software updates, Chrome, Transmission                  |
+| 🍺 **Homebrew**       | CLI tools (`Brewfile`) and GUI apps/fonts (`Caskfile`)                                              |
+| 🖥️ **Terminal**       | Hyper config, Ghostty config, Starship theme                                                        |
+| 🤖 **Pi agent**       | Settings, models, AGENTS.md, skills, prompts, extensions; API keys from 1Password at launch         |
+| 🔌 **MCP**            | Shared MCP server config (Chrome DevTools, GitLab, Notion, LinearB, Datadog, Spacelift)             |
 
 ---
 
@@ -38,13 +37,12 @@ Bootstrap runs in this order:
 5. `dotfiles npm` — installs managed npm global packages
 6. `dotfiles sync --to system` — deploys all managed config files, including Pi's Herdr extension
 7. `dotfiles defaults` — applies macOS system defaults (requires `sudo`)
-8. `dotfiles web start` — configures pi-web and its Tailscale proxy when signed in
 
 ```
 Bootstrap complete. Run 'dotfiles status' to verify.
 ```
 
-Anthropic access on a new machine is manual: store the API key in private `~/.zshrc.local` (see [Anthropic API access](#-anthropic-api-access)), then run `dotfiles zsh-local setup` to restore it from 1Password.
+API keys need the 1Password desktop app with **Settings → Developer → Integrate with 1Password CLI** enabled. See [Secrets](#secrets).
 
 ---
 
@@ -88,10 +86,7 @@ dotfiles sync --to repo      Backfill all from system → repo
 dotfiles brew                Preview and run Homebrew bundle
 dotfiles brew-cleanup        Uninstall Homebrew packages not listed in brew files
 dotfiles npm                 Check and install managed npm globals
-dotfiles zsh-local <action>  Back up and restore ~/.zshrc.local with 1Password
 dotfiles defaults            Preview and apply macOS system defaults
-dotfiles web <start|stop|status>
-                             Run pi-web on loopback and expose it over Tailscale
 dotfiles check               Validate shell config and tests
 dotfiles install             (Re)create ~/.local/bin/dotfiles symlink
 dotfiles installers          Install zgen if missing
@@ -128,12 +123,6 @@ dotfiles backfill
 
 ```sh
 dotfiles backfill
-```
-
-**Edit private ZSH config and back it up:**
-
-```sh
-dotfiles zsh-local edit
 ```
 
 **Full re-bootstrap after pulling updates:**
@@ -265,10 +254,10 @@ Config split across three files in `config/zsh/`:
 **`functions.zsh`** — highlights:
 
 - `rimraf` — nuke all `node_modules` dirs recursively
-- `setSecret` — pull a 1Password secret into env
+- `withsecrets` / `secret` — load API keys from 1Password; see [Secrets](#secrets)
 - `_fnm_auto_use` — auto-install and switch Node from the nearest `.nvmrc`
 - `gitlab-main-push` — add or remove your account from the explicit push allowlist on the repository's protected branch (`gitlab-main-push status` reports membership without changing anything)
-- `pi()` — runs Pi through fnm's exact default Node and auto-updates Pi plus unpinned packages at most once per day before interactive runs
+- `pi()` — runs Pi through fnm's exact default Node with secrets from `withsecrets`, and auto-updates Pi plus unpinned packages at most once per day before interactive runs
 
 ### `gitlab-main-push`
 
@@ -286,46 +275,23 @@ Requires `glab` authenticated against the repository's GitLab host, `jq`, and an
 
 Limits: it reports allowlist membership, not effective permission — removing the entry does not block pushes when a matching role, group, or other rule still grants access. Only an exact branch rule is edited; wildcard and inherited protection is refused. When several branches are protected and none is the default branch, the branch must be passed explicitly. A failed PATCH can leave the outcome uncertain, so check `status` before retrying.
 
-### Private `.zshrc.local` backup
+### Secrets
 
-`~/.zshrc.local` remains outside Git and is sourced by the managed `.zshrc`. The `zsh-local` command stores an encrypted backup as a 1Password Document. Local content is the normal source of truth; restore is always explicit.
+API keys live in one 1Password item, `dotfiles-env` in the `Private` vault, with one field per environment variable. The field label is the variable name, such as `OPENROUTER_API_KEY`. Add or change a key by editing the item in the 1Password app; nothing in this repository lists the keys.
 
-First-time setup uses the `Private` vault and document title `dotfiles: .zshrc.local` by default:
+Keys are not exported when the shell starts. They are loaded per command:
 
-```sh
-dotfiles zsh-local setup
-```
+| Command                 | Effect                                                                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pi`                    | Starts Pi with every field exported into Pi's process. MCP servers that Pi starts inherit them. Pi management subcommands such as `pi update` run without secrets. |
+| `withsecrets <command>` | Runs one command with every field exported into it. The interactive shell does not keep the values.                                                                |
+| `secret <NAME>`         | Exports one field into the current shell until it exits, for ad hoc commands.                                                                                      |
 
-Use another vault or title when needed:
+Fields whose labels are not valid variable names are ignored, including the item's notes field. Override the location with `DOTFILES_SECRETS_VAULT` and `DOTFILES_SECRETS_ITEM`.
 
-```sh
-dotfiles zsh-local setup --vault "Dotfiles" --document "shell: .zshrc.local"
-```
+Each load reads 1Password through the CLI's desktop app integration, which asks for Touch ID when the terminal session is not yet authorised. A running process still holds its keys in its environment, where other processes running as the same user can read them. Loading per command limits how long and how widely keys are present, not exposure to malware that is already running.
 
-Normal change flow:
-
-```sh
-dotfiles zsh-local edit    # check remote, open $EDITOR, validate, upload
-dotfiles zsh-local status  # compare copies without showing contents
-dotfiles zsh-local push    # upload changes made outside the edit command
-```
-
-Restore on a new machine by running `dotfiles zsh-local setup`; when the local file is missing and the Document exists, setup restores it automatically. Later restores are explicit:
-
-```sh
-dotfiles zsh-local pull
-```
-
-Push refuses when the 1Password copy changed since the last successful sync. Pull refuses when local content has unsynced changes. Inspect the Document in 1Password, then resolve deliberately:
-
-```sh
-dotfiles zsh-local push --force  # local wins
-dotfiles zsh-local pull --force  # 1Password wins
-```
-
-Enable **Settings → Developer → Integrate with 1Password CLI** in the 1Password desktop app. Commands may request Touch ID or device authentication. No service account, background process, or permanent token is used.
-
-Sync state contains only item/vault identifiers and a content hash under `~/.local/state/dotfiles/zsh-local/`. Pulled files use mode `0600`. File contents are never printed by these commands.
+Shell expansion happens before `withsecrets` runs, so `withsecrets curl -H "Authorization: Bearer $TOKEN"` sends an empty token. Wrap such commands in a shell: `withsecrets zsh -c 'curl -H "Authorization: Bearer $TOKEN" …'`.
 
 ---
 
@@ -346,30 +312,6 @@ Sync state contains only item/vault identifiers and a content hash under `~/.loc
 GPG configs (`gpg.conf`, `gpg-agent.conf`, `dirmngr.conf`) are deployed to `~/.gnupg/`. Key material is not managed: restore the public keyring and secret keys separately on a new machine. `gnupg`, `pinentry-mac`, and `ykman` come from the Brewfile. These remain for OpenPGP use outside git signing.
 
 Local signature verification (`git log --show-signature`, `git verify-commit`) needs `gpg.ssh.allowedSignersFile`; it is not configured. GitLab and GitHub verify pushed signatures server-side against the registered signing keys, so each platform's key must be uploaded there (GitLab usage type `Authentication & signing`, GitHub key type `Signing Key`).
-
----
-
-## 📱 pi-web (remote Pi access)
-
-`npm/globals.txt` pins `pi-web`, the web UI for Pi. `config/launchd/com.blackmanrgh.pi-web.plist` is the LaunchAgent template that keeps it running; `dotfiles web start` renders it with the resolved `pi-web` and `node` paths, installs it to `~/Library/LaunchAgents/`, loads it, and configures `tailscale serve` on port 8192.
-
-pi-web has no authentication of its own, so it binds `127.0.0.1` and is reachable only through the tailnet HTTPS proxy:
-
-```sh
-dotfiles web start    # deploy + load LaunchAgent, enable tailnet proxy
-./bin/dotfiles web status
-dotfiles web stop     # unload LaunchAgent, remove tailnet proxy
-```
-
-The proxy is `https://<machine>.<tailnet>.ts.net:8192/`. `web start` warns and skips the proxy when the active Tailscale account is not `blackmanrgh@gmail.com`; switch accounts with `tailscale switch --list` and `tailscale switch <id>`. Do not use `tailscale funnel`, which would expose pi-web to the public internet.
-
-The LaunchAgent starts pi-web through `zsh -lc` and sources `~/.zshrc.local`, because launchd gives the process a bare environment and the custom providers in `config/pi/models.json` read `RUNINFRA_KEY` from it. Without that source, spawned pi sessions log `No models match pattern` and prompts can stall.
-
-pi-web lists every model pi's registry knows about, grouped by provider. It does not read `enabledModels` from `settings.json` and has no flag to filter the list; choose the model in the status bar.
-
-On the phone: install Tailscale, sign in to the same tailnet, open the URL above.
-
-The machine must stay awake to serve pi-web. Clamshell mode with an external display keeps it awake while the display is active, but the stock `sleep 10` on AC then suspends the machine and drops the tailnet connection. `defaults/system.sh` sets `sudo pmset -c sleep 0`, so AC power never idle-sleeps while display and disk sleep stay enabled. On battery the machine still sleeps on the usual timer. `caffeinate -dis` is the ad-hoc alternative when the pmset setting is not applied.
 
 ---
 
@@ -517,11 +459,9 @@ Incident details may enter the model context. Avoid retrieving secret values unl
 **LinearB setup:**
 
 1. In LinearB, go to **Settings → API Tokens** and generate an admin API key.
-2. Export it before launching Pi so Pi inherits it: `export LINEARB_API_KEY="..."`.
-   - Prefer 1Password: `setSecret LINEARB_API_KEY` if item/field matches.
-   - Or store local-only export in `~/.zshrc.local` if plaintext local secret is acceptable.
+2. Add it to the `dotfiles-env` 1Password item as a `LINEARB_API_KEY` field. See [Secrets](#secrets).
 3. Run `dotfiles deploy` to sync `config/mcp/mcp.json` to `~/.config/mcp/mcp.json`.
-4. Restart Pi from that shell, then verify MCP server `linearb` connects.
+4. Restart Pi, then verify MCP server `linearb` connects.
 
 **Spacelift setup:**
 
@@ -533,8 +473,8 @@ Write tools `mutate` and `intent` require explicit approval in Pi.
 
 **Datadog EU setup:**
 
-1. Store `DD_API_KEY` and `DD_APP_KEY` in private `~/.zshrc.local`; restore this file with `dotfiles zsh-local setup` on a new machine.
-2. Start Pi from a fresh Zsh session so it inherits both variables. Datadog server maps `DD_APP_KEY` to its required `DD_APPLICATION_KEY` request header.
+1. Add `DD_API_KEY` and `DD_APP_KEY` fields to the `dotfiles-env` 1Password item.
+2. Restart Pi so it loads both variables. Datadog server maps `DD_APP_KEY` to its required `DD_APPLICATION_KEY` request header.
 3. Run `dotfiles deploy`, then restart Pi or run `/reload`.
 4. Verify with `mcp({ connect: "datadog" })`, then search and call a harmless read-only tool.
 
@@ -551,14 +491,8 @@ Calls default to `prod-read` when `aws_profile` is omitted. Every other profile,
 
 **Zorro production database setup:**
 
-1. Add secrets to private `~/.zshrc.local`:
-
-   ```sh
-   export ZORRO_PRODUCTION_USER="zorro"
-   export ZORRO_PRODUCTION_PASSWORD="..."
-   ```
-
-2. Run `dotfiles deploy`, then start Pi from fresh Zsh shell.
+1. Add `ZORRO_PRODUCTION_USER` and `ZORRO_PRODUCTION_PASSWORD` fields to the `dotfiles-env` 1Password item.
+2. Run `dotfiles deploy`, then restart Pi.
 3. Ask Pi `show databases on zorro-production`, then ask it to inspect table `production` in correct database.
 
 Do not commit API keys or database passwords. Repo stores only environment variable references.
@@ -573,12 +507,7 @@ Pi's built-in `anthropic` provider talks directly to `https://api.anthropic.com`
 Pi → api.anthropic.com
 ```
 
-The key lives in private `~/.zshrc.local`, which the managed `.zshrc` sources and `dotfiles zsh-local` backs up to 1Password. The repo never stores it.
-
-```sh
-dotfiles zsh-local edit   # add: export ANTHROPIC_API_KEY="..."
-# open a fresh shell so Pi inherits it
-```
+The key is the `ANTHROPIC_API_KEY` field of the `dotfiles-env` 1Password item, which `pi` loads at launch. See [Secrets](#secrets). The repo never stores it.
 
 Pi credential precedence is runtime `--api-key`, stored `auth.json`, `models.json`, then the provider environment variable. `config/pi/models.json` no longer overrides the `anthropic` provider, so the environment key is used unless a stored credential exists. Remove a stale credential with `/logout anthropic` if Anthropic appears in `/login`.
 
@@ -593,9 +522,9 @@ brew install lefthook
 lefthook install
 ```
 
-**Pre-commit** (parallel): Prettier and shfmt formatting, shellcheck, bash syntax, Zsh-local tests.
+**Pre-commit** (parallel): Prettier and shfmt formatting, shellcheck, bash syntax.
 
-**Pre-push** (parallel): Prettier and shfmt checks, shellcheck, bash syntax, Zsh-local tests.
+**Pre-push** (parallel): Prettier and shfmt checks, shellcheck, bash syntax.
 
 Validate repo files manually:
 
@@ -609,7 +538,6 @@ Or directly:
 find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 shellcheck
 find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 shfmt -d
 find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 -I {} bash -n {}
-bash tests/zsh-local-sync.test.sh
 ```
 
 ---
@@ -621,10 +549,9 @@ bash tests/zsh-local-sync.test.sh
 ├── bin/
 │   └── dotfiles              # Primary CLI (all sync/diff/deploy commands)
 ├── lib/
-│   ├── manifest.sh           # Managed paths (repo ↔ system mapping)
-│   └── zsh-local-sync.sh     # Interactive 1Password backup/restore engine
+│   └── manifest.sh           # Managed paths (repo ↔ system mapping)
 ├── tests/
-│   └── zsh-local-sync.test.sh # Mocked secret-sync safety tests
+│   └── *.test.sh / *.test.ts  # Shell and Pi extension tests
 ├── bootstrap.sh              # Full install through macOS defaults application
 ├── brew/
 │   ├── Brewfile              # Homebrew formulae

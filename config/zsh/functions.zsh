@@ -2,16 +2,42 @@ rimraf() {
 	find . -name 'node_modules' -type d -prune -exec rm -rf '{}' +
 }
 
-setSecret() {
-	secretName=$1
+# Secrets live in one 1Password item, one field per variable: the field label
+# is the variable name. Add a key by adding a field in the 1Password app.
+DOTFILES_SECRETS_VAULT="${DOTFILES_SECRETS_VAULT:-Private}"
+DOTFILES_SECRETS_ITEM="${DOTFILES_SECRETS_ITEM:-dotfiles-env}"
 
-	if [[ -z $secretName ]]; then
-		echo "Missing secret name"
-	else
-		currentSeceret=$(op get item "$secretName" --fields credential)
-		export "$secretName"="$currentSeceret"
-		echo "Set variable with key $secretName"
+# Run a command with every field of the secrets item exported into it, and
+# only into it: the subshell keeps the values out of the interactive shell.
+# Fields whose labels are not valid variable names, such as 1Password's
+# default notes field, are skipped. The command does not run if 1Password
+# cannot be read. Values go through pipes, not here-strings, because zsh
+# writes here-strings to temporary files.
+withsecrets() {
+	if (($# == 0)); then
+		print -u2 "usage: withsecrets <command> [args...]"
+		return 2
 	fi
+	(
+		local json k v
+		json=$(op item get "$DOTFILES_SECRETS_ITEM" --vault "$DOTFILES_SECRETS_VAULT" --reveal --format json) || exit
+		while IFS= read -r -d '' k && IFS= read -r -d '' v; do
+			export "$k=$v"
+		done < <(print -r -- "$json" | jq -j '.fields[] | select(.label // "" | test("^[A-Za-z_][A-Za-z0-9_]*$")) | select(.value != null) | .label, "\u0000", .value, "\u0000"')
+		unset json
+		"$@"
+	)
+}
+
+# Export one secret into the current shell, for ad hoc commands.
+secret() {
+	if [[ ! "${1:-}" =~ '^[A-Za-z_][A-Za-z0-9_]*$' ]]; then
+		print -u2 "usage: secret <VARIABLE_NAME>"
+		return 2
+	fi
+	local value
+	value=$(op read "op://${DOTFILES_SECRETS_VAULT}/${DOTFILES_SECRETS_ITEM}/$1") || return
+	export "$1=$value"
 }
 
 _fnm_auto_use() {
@@ -26,7 +52,7 @@ pi() {
 		return 127
 	fi
 
-	local -i auto_update=1
+	local -i auto_update=1 with_secrets=1
 	local arg
 
 	if [[ ! -t 0 || ! -t 1 || -n "${PI_OFFLINE:-}" || -n "${PI_SKIP_VERSION_CHECK:-}" ]]; then
@@ -36,6 +62,7 @@ pi() {
 	case "${1:-}" in
 	install | remove | uninstall | update | list | config | -h | --help | -v | --version)
 		auto_update=0
+		with_secrets=0
 		;;
 	esac
 
@@ -68,7 +95,11 @@ pi() {
 		fi
 	fi
 
-	command fnm exec --using=default pi "$@"
+	if ((with_secrets)); then
+		withsecrets command fnm exec --using=default pi "$@"
+	else
+		command fnm exec --using=default pi "$@"
+	fi
 }
 
 # Fetch a GitLab API endpoint, keeping the API response separate from errors.

@@ -1,4 +1,4 @@
-# DBHub configuration for Pi. Secrets resolve from ~/.zshrc.local at MCP startup.
+# DBHub configuration for Pi. Secrets resolve from the environment Pi passes at MCP startup (see README: Secrets).
 
 [[sources]]
 id = "zorro-production"

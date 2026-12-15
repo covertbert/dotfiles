@@ -76,13 +76,6 @@ else
 fi
 __zsh_startup_end
 
-# Local zsh config
-__zsh_startup_begin "Local config"
-if [ -f "$HOME/.zshrc.local" ]; then
-	source "$HOME/.zshrc.local"
-fi
-__zsh_startup_end
-
 # Plugins
 __zsh_startup_begin "Zsh plugins"
 source "${HOME}/.zgen/zgen.zsh"
