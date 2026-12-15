@@ -321,8 +321,7 @@ Local signature verification (`git log --show-signature`, `git verify-commit`) n
 
 | File/Dir        | Purpose                                                                                                      |
 | --------------- | ------------------------------------------------------------------------------------------------------------ |
-| `settings.json` | Agent settings: default model (`claude-fable-5-1`), enabled models, packages, UI options                     |
-| `models.json`   | RunInfra endpoints and model limits. Anthropic and OpenAI use Pi's built-in providers                        |
+| `settings.json` | Agent settings: enabled models, packages, UI options. The default model is machine-local; see below          |
 | `AGENTS.md`     | Global agent instructions: simplified technical English for replies and plans, Git workflow, context limits  |
 | `agents/`       | Custom subagents: `worker` writer, `git-workflow` executor and read-only `investigator`                      |
 | `skills/`       | Skill definitions, including `airtime-mobile`, `coderabbit-review`, `git-workflow` and repository toolchains |
@@ -331,7 +330,9 @@ Local signature verification (`git log --show-signature`, `git verify-commit`) n
 | `themes/`       | UI themes                                                                                                    |
 | `zsh-shell`     | Shell config for Pi's embedded shell                                                                         |
 
-RunInfra's [Chat Completions API](https://www.rightnowai.co/docs/open-models/chat-completions#turning-reasoning-off) uses `reasoning_effort: "none"` for Pi's `off` level; vendor thinking switches do not disable reasoning. Ornith's `high` uses the model's default reasoning without sending an effort value. RunInfra does not advertise adjustable reasoning tiers for Ornith.
+Sync leaves `defaultProvider`, `defaultModel` and `defaultThinkingLevel` alone, because Pi rewrites them when you switch models. Set them with `/model` or in `~/.pi/agent/settings.json`.
+
+Anthropic, OpenAI and OpenRouter models use Pi's built-in providers, so there is no `models.json`. OpenRouter reads `OPENROUTER_API_KEY` from the [secrets item](#secrets).
 
 **Installed packages** (from `settings.json`):
 
@@ -346,11 +347,11 @@ RunInfra's [Chat Completions API](https://www.rightnowai.co/docs/open-models/cha
 
 `pi-subagents` is pinned in `config/pi/settings.json` with `subagents.disableBuiltins: true`, so the packaged builtin agents are not discoverable. Only `config/pi/agents/` definitions are offered:
 
-| Agent          | Model                                 | Purpose                                                                                           |
-| -------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `worker`       | `openai/gpt-6.2-sol` (medium)         | Implements one bounded batch of changes and verifies it with the repository's own checks          |
-| `git-workflow` | `runinfra/deepseek-v4-1-flash` (low)  | Executes the `git-workflow` skill: branch, commit, push, and MR actions inside its tripwire rules |
-| `investigator` | `runinfra/deepseek-v4-1-flash` (high) | Read-only investigation of code, CI and infrastructure evidence, logs, docs, and MCP systems      |
+| Agent          | Model                                                 | Purpose                                                                                           |
+| -------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `worker`       | `openai/gpt-6.2-sol` (medium)                         | Implements one bounded batch of changes and verifies it with the repository's own checks          |
+| `git-workflow` | `openrouter/deepseek/deepseek-v4.1-flash-1214` (low)  | Executes the `git-workflow` skill: branch, commit, push, and MR actions inside its tripwire rules |
+| `investigator` | `openrouter/deepseek/deepseek-v4.1-flash-1214` (high) | Read-only investigation of code, CI and infrastructure evidence, logs, docs, and MCP systems      |
 
 The `git-workflow` skill delegates to its agent when a `subagent` tool is available and falls back to running the workflow directly when it is not. The investigator has no mutating authority in its contract, but the generic `mcp` tool still exposes each server's mutating methods.
 
