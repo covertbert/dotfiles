@@ -83,11 +83,12 @@ Default behaviour, no need to ask first: when a job splits into two or more inde
 
 When the user says `ship dotfiles` (or `sync dotfiles`) in any project:
 
-1. Run `dotfiles sync --to repo --yes` to backfill live config into `~/Projects/personal/dotfiles`.
-2. If the repo has changes, stage them, commit with a Conventional Commit message (`chore: sync dotfiles`), and push to `main`. No branch or MR.
-3. Report which managed files changed, or that there was nothing to sync.
+1. Run `dotfiles sync --auto --yes` in `~/Projects/personal/dotfiles`. It syncs each diff toward the side that changed since the last commit; a file changed on both sides is reported as a conflict.
+2. If it exits non-zero with conflicts, stop, list the conflicting paths, and ask the user which side wins. Do not commit or push until conflicts are resolved.
+3. Otherwise commit any repo changes with a Conventional Commit message (`chore: sync dotfiles`) and push to `main`. No branch or MR.
+4. Report which managed files changed, or that there was nothing to sync.
 
-Do not run `dotfiles sync --to system` unless the user asks. This trigger overrides the dotfiles repo's own note that `sync` is not Git.
+This trigger overrides the dotfiles repo's own note that `sync` is not Git.
 
 ## Rules
 

@@ -60,7 +60,10 @@ json_strip() {
 # Emit JSON containing ONLY the ignored top-level keys (returns {} if file missing).
 json_pick() {
 	local file="$1" csv="$2"
-	[[ -f "$file" ]] || { echo "{}"; return; }
+	[[ -f "$file" ]] || {
+		echo "{}"
+		return
+	}
 	local keys
 	keys="$(json_keys_array "$csv")"
 	jq --argjson k "$keys" 'with_entries(select(.key as $x | $k | index($x)))' "$file"
@@ -154,6 +157,88 @@ item_status() {
 	fi
 }
 
+# ── three-way classification ──────────────────────────────────────────────────
+# The last commit is the common base: a clean sync always commits, so HEAD
+# records the state both sides last agreed on.
+
+# Return 0 when the live system copy matches the committed repo version.
+base_matches_system() {
+	local rp="$1" sp="$2" type="$3" ignore="${4:-}"
+	local tmp rc=0
+	tmp="$(mktemp -d)"
+
+	case "$type" in
+	dir)
+		if [[ ! -d "$sp" ]]; then
+			rc=1
+		elif ! git -C "$DOTFILES_DIR" archive "HEAD:${rp}" | tar -x -C "$tmp" 2>/dev/null; then
+			rc=1
+		elif ! diff -rq --exclude='*.sw*' --exclude='.DS_Store' "${tmp}/${rp}" "$sp" &>/dev/null; then
+			rc=1
+		fi
+		;;
+	json-merge)
+		if [[ ! -f "$sp" ]]; then
+			rc=1
+		elif ! git -C "$DOTFILES_DIR" show "HEAD:${rp}" >"$tmp/base" 2>/dev/null; then
+			rc=1
+		elif ! diff -q <(jq -S . "$tmp/base") <(json_strip "$sp" "$ignore" | jq -S .) &>/dev/null; then
+			rc=1
+		fi
+		;;
+	*)
+		if [[ ! -f "$sp" ]]; then
+			rc=1
+		elif ! git -C "$DOTFILES_DIR" show "HEAD:${rp}" >"$tmp/base" 2>/dev/null; then
+			rc=1
+		elif ! diff -q "$tmp/base" "$sp" &>/dev/null; then
+			rc=1
+		fi
+		;;
+	esac
+
+	rm -rf "$tmp"
+	return $rc
+}
+
+# Classify a differing item against HEAD. Prints: to-system | to-repo | conflict.
+auto_direction() {
+	local rp="$1" sp="$2" type="$3" ignore="${4:-}"
+	local repo
+	repo="$(repo_path "$rp")"
+
+	if ! git -C "$DOTFILES_DIR" cat-file -e "HEAD:${rp}" 2>/dev/null; then
+		# No committed base: only one side existing is an unambiguous change.
+		if [[ -e "$repo" && ! -e "$sp" ]]; then
+			echo "to-system"
+		elif [[ -e "$sp" && ! -e "$repo" ]]; then
+			echo "to-repo"
+		else
+			echo "conflict"
+		fi
+		return
+	fi
+
+	local repo_changed=false sys_changed=false
+	if [[ -n "$(git -C "$DOTFILES_DIR" status --porcelain -- "$rp" 2>/dev/null)" ]]; then
+		repo_changed=true
+	fi
+	if ! base_matches_system "$rp" "$sp" "$type" "$ignore"; then
+		sys_changed=true
+	fi
+
+	if $repo_changed && $sys_changed; then
+		echo "conflict"
+	elif $repo_changed; then
+		echo "to-system"
+	elif $sys_changed; then
+		echo "to-repo"
+	else
+		# Differs from both sides without matching HEAD: report it.
+		echo "conflict"
+	fi
+}
+
 # ── copy helpers ───────────────────────────────────────────────────────────────
 copy_to_system() {
 	local rp="$1" sp="$2" type="$3" ignore="${4:-}"
@@ -179,7 +264,7 @@ copy_to_system() {
 		local volatile tmp
 		volatile="$(json_pick "$sp" "$ignore")"
 		tmp="${sp}.tmp.$"
-		jq -s '.[0] * .[1]' "$repo" <(printf '%s' "$volatile") > "$tmp" && mv "$tmp" "$sp"
+		jq -s '.[0] * .[1]' "$repo" <(printf '%s' "$volatile") >"$tmp" && mv "$tmp" "$sp"
 		ok "Merged: ${sp}"
 	else
 		if [[ ! -f "$repo" ]]; then
@@ -222,7 +307,7 @@ copy_to_repo() {
 		fi
 		mkdir -p "$(dirname "$repo")"
 		# Strip volatile keys before writing into repo.
-		json_strip "$sp" "$ignore" > "$repo"
+		json_strip "$sp" "$ignore" >"$repo"
 		ok "Backfilled (stripped volatile): ${repo}"
 	else
 		if [[ ! -f "$sp" ]]; then
@@ -376,6 +461,7 @@ cmd_sync() {
 	local -a to_repo_sp=()
 	local -a to_repo_type=()
 	local -a to_repo_ignore=()
+	local -a conflicts=()
 
 	while IFS='|' read -r group type rp sp ignore; do
 		local status
@@ -401,6 +487,29 @@ cmd_sync() {
 				to_system_sp+=("$sp")
 				to_system_type+=("$type")
 				to_system_ignore+=("$ignore")
+			elif [[ "$direction" == "auto" ]]; then
+				local decision
+				decision="$(auto_direction "$rp" "$sp" "$type" "$ignore")"
+				case "$decision" in
+				to-system)
+					info "repo→system (repo changed since last commit)"
+					to_system_rp+=("$rp")
+					to_system_sp+=("$sp")
+					to_system_type+=("$type")
+					to_system_ignore+=("$ignore")
+					;;
+				to-repo)
+					info "system→repo (system changed since last commit)"
+					to_repo_rp+=("$rp")
+					to_repo_sp+=("$sp")
+					to_repo_type+=("$type")
+					to_repo_ignore+=("$ignore")
+					;;
+				conflict)
+					warn "Conflict: changed on both sides since last commit — skipped"
+					conflicts+=("$rp")
+					;;
+				esac
 			else
 				to_repo_rp+=("$rp")
 				to_repo_sp+=("$sp")
@@ -459,6 +568,13 @@ cmd_sync() {
 	local total=$((${#to_system_rp[@]} + ${#to_repo_rp[@]}))
 	if ((total == 0)); then
 		echo ""
+		if ((${#conflicts[@]} > 0)); then
+			local c
+			for c in "${conflicts[@]}"; do
+				err "Conflict needs a manual choice: ${c}"
+			done
+			return 1
+		fi
 		ok "Nothing to sync."
 		return
 	fi
@@ -486,6 +602,13 @@ cmd_sync() {
 	done
 
 	echo ""
+	if ((${#conflicts[@]} > 0)); then
+		local c
+		for c in "${conflicts[@]}"; do
+			err "Conflict needs a manual choice: ${c}"
+		done
+		return 1
+	fi
 	ok "Sync complete."
 }
 
@@ -641,7 +764,7 @@ npm_global_bins_are_healthy() {
 	while IFS= read -r bin_name; do
 		[[ -z "$bin_name" ]] && continue
 		[[ -x "${current_prefix}/bin/${bin_name}" ]] || return 1
-	done <<< "$bin_names"
+	done <<<"$bin_names"
 }
 
 npm_other_fnm_installations() {
@@ -690,7 +813,7 @@ cmd_npm() {
 	while IFS= read -r line; do
 		[[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
 		packages+=("$line")
-	done < "$globals_file"
+	done <"$globals_file"
 
 	if [[ ${#packages[@]} -eq 0 ]]; then
 		warn "No npm globals listed in ${globals_file}."
@@ -721,7 +844,7 @@ cmd_npm() {
 		if old_installations="$(npm_other_fnm_installations "$pkg" "$current_prefix")"; then
 			while IFS= read -r old_version; do
 				dim "    found under old Node ${old_version}"
-			done <<< "$old_installations"
+			done <<<"$old_installations"
 			found_old_fnm_install=true
 		fi
 	done
@@ -830,10 +953,13 @@ cmd_check() {
 		fi
 	done
 
-	if ! bash "${DOTFILES_DIR}/tests/gitlab-main-push.test.sh"; then
-		warn "tests: gitlab-main-push"
-		failed=true
-	fi
+	for test_script in "${DOTFILES_DIR}/tests/"*.test.sh; do
+		[[ -f "$test_script" ]] || continue
+		if ! bash "$test_script"; then
+			warn "tests: $(basename "$test_script")"
+			failed=true
+		fi
+	done
 
 	if $failed; then
 		err "Validation failed."
@@ -895,6 +1021,7 @@ ${BOLD}COMMANDS${RESET}
   sync                Interactive per-item sync (prompts repo→system or system→repo per diff)
   sync --to system    Deploy all changes from repo to system
   sync --to repo      Backfill all changes from system to repo
+  sync --auto         Sync each diff toward the side that changed since HEAD; report conflicts
   brew                Preview and run Homebrew bundle install
   brew-cleanup        Uninstall Homebrew packages not listed in brew files
   npm                 Check and install managed npm globals
@@ -943,6 +1070,10 @@ main() {
 			;;
 		--yes)
 			yes_flag="--yes"
+			shift
+			;;
+		--auto)
+			direction="auto"
 			shift
 			;;
 		*)
