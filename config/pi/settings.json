@@ -11,6 +11,7 @@
     "openrouter/deepseek/deepseek-v4.1-flash-1214"
   ],
   "extensions": ["-builtin:mcp"],
+  "defaultTools": ["+codemode"],
   "packages": [
     "npm:pi-mcp-adapter",
     "npm:pi-powerline-footer",
