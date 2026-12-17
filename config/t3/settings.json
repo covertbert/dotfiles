@@ -1,4 +1,8 @@
 {
+  "storageCleanup": {
+    "worktreeOnMerge": true,
+    "worktreeOnDelete": true
+  },
   "requireConnectDeviceApproval": true,
   "defaultModelSelection": {
     "instanceId": "pi",
@@ -23,7 +27,6 @@
           "name": "OPENROUTER_API_KEY",
           "value": "",
           "sensitive": true,
-          "valueRedacted": true,
           "secret": {
             "provider": "1password",
             "reference": "op://Private/dotfiles-env/OPENROUTER_API_KEY"
@@ -33,7 +36,6 @@
           "name": "ANTHROPIC_API_KEY",
           "value": "",
           "sensitive": true,
-          "valueRedacted": true,
           "secret": {
             "provider": "1password",
             "reference": "op://Private/dotfiles-env/ANTHROPIC_API_KEY"
@@ -43,7 +45,6 @@
           "name": "GITLAB_PERSONAL_ACCESS_TOKEN",
           "value": "",
           "sensitive": true,
-          "valueRedacted": true,
           "secret": {
             "provider": "1password",
             "reference": "op://Private/dotfiles-env/GITLAB_PERSONAL_ACCESS_TOKEN"
@@ -53,7 +54,6 @@
           "name": "LINEARB_API_KEY",
           "value": "",
           "sensitive": true,
-          "valueRedacted": true,
           "secret": {
             "provider": "1password",
             "reference": "op://Private/dotfiles-env/LINEARB_API_KEY"
@@ -63,7 +63,6 @@
           "name": "DD_API_KEY",
           "value": "",
           "sensitive": true,
-          "valueRedacted": true,
           "secret": {
             "provider": "1password",
             "reference": "op://Private/dotfiles-env/DD_API_KEY"
@@ -73,7 +72,6 @@
           "name": "DD_APP_KEY",
           "value": "",
           "sensitive": true,
-          "valueRedacted": true,
           "secret": {
             "provider": "1password",
             "reference": "op://Private/dotfiles-env/DD_APP_KEY"
@@ -83,7 +81,6 @@
           "name": "ZORRO_PRODUCTION_USER",
           "value": "",
           "sensitive": true,
-          "valueRedacted": true,
           "secret": {
             "provider": "1password",
             "reference": "op://Private/dotfiles-env/ZORRO_PRODUCTION_USER"
@@ -93,7 +90,6 @@
           "name": "ZORRO_PRODUCTION_PASSWORD",
           "value": "",
           "sensitive": true,
-          "valueRedacted": true,
           "secret": {
             "provider": "1password",
             "reference": "op://Private/dotfiles-env/ZORRO_PRODUCTION_PASSWORD"
