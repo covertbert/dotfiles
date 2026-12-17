@@ -67,9 +67,21 @@ When an OAuth-backed MCP server reports it is not authenticated (`auth_required`
 - Git branch/commit/push/MR prep: use `git-workflow` skill.
 - Frontend UI build/rebuild/redesign/polish/UX work: load the `frontend-create` skill for distinctive, non-generic visual design. Preserve behavior/data flow by default. Use the `shadcn-ui` skill only when the project already uses shadcn/ui or the user asks for it. Validate responsive states and browser UX when possible.
 
+## Delegation
+
+Default behaviour, no need to ask first: when a job splits into two or more independent, bounded chunks, fan out with `delegate_task` automatically and run the cheap children concurrently.
+
+- Model: `target: { providerInstanceId: "pi", model: "openrouter/deepseek/deepseek-v4.1-flash-1214", options: { thinking: "low" } }`. Fallback: `openai/gpt-6-luna` with `thinking: "low"`. Confirm ids with `orchestrator_capabilities` if a call fails; report the failure instead of switching to an expensive model.
+- Launch one `delegate_task` per chunk in the same reply. Leave `mode` async unless the next step needs the result now.
+- Read-only chunks share the checkout. Editing chunks set `isolation: "worktree"` and own disjoint files. Never run two writers in one checkout.
+- Write each brief to stand alone: objective, cwd, files, constraints, acceptance criteria, validation command, report format, stop conditions. Children see no chat history.
+- The parent keeps planning, the user-owned decisions, integration, and final validation. Do not delegate a single bounded change, a decision that needs this thread's context, or the final check.
+- Escalate instead of retrying blindly: one same-protocol retry per failed chunk, then do it in the parent or tell the user the cheap run failed and what a stronger model would cost.
+- Use `delegate_task` for swarms. Use `create_threads` only when the user asks for visible top-level threads.
+
 ## Rules
 
-- Ask before broad fanout, background work, or expensive workflows.
-- Keep one writer thread.
+- Ask before expensive workflows (strong-model fanout, large token budgets) or broad fanout beyond about eight children. Cheap `delegate_task` fanout under this policy needs no confirmation.
+- Keep one writer per checkout.
 - Return relevant files, symbols, facts, risks, unknowns, validation suggestions, and next action.
 - Do not return full transcripts, pasted files, broad explanations, repeated context, or speculative implementation unless assigned to implement.
