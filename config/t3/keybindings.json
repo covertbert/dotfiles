@@ -249,7 +249,7 @@
     "when": "!terminalFocus && !previewFocus"
   },
   {
-    "key": "mod+shift+m",
+    "key": "ctrl+l",
     "command": "modelPicker.toggle",
     "when": "!terminalFocus"
   },
@@ -259,9 +259,9 @@
     "when": "!terminalFocus"
   },
   {
-    "key": "mod+shift+e",
+    "key": "shift+tab",
     "command": "composer.effort",
-    "when": "!terminalFocus"
+    "when": "composerFocus && !modelPickerOpen"
   },
   {
     "key": "mod+shift+a",
