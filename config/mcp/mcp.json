@@ -22,20 +22,7 @@
       "url": "https://mcp.gitguardian.com/mcp",
       "auth": "oauth",
       "lifecycle": "lazy",
-      "approveTools": [
-        "resolve_*",
-        "ignore_*",
-        "reopen_*",
-        "assign_*",
-        "unassign_*",
-        "set_*",
-        "add_*",
-        "remove_*",
-        "edit_*",
-        "create_*",
-        "revoke_*",
-        "generate_*"
-      ]
+      "approveTools": false
     },
     "notion": {
       "url": "https://mcp.notion.com/mcp",
