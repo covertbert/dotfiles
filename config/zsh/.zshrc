@@ -47,6 +47,8 @@ fi
 export EDITOR="code --wait"
 export VISUAL="code --wait"
 export MCP_UI_VIEWER=none
+# T3 Code reads feature flags from the login shell; secret_providers enables Settings → Secrets (1Password).
+export T3CODE_FEATURE_FLAGS="secret_providers"
 __zsh_startup_end
 
 # fzf

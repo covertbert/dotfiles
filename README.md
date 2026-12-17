@@ -158,6 +158,8 @@ Defined in `lib/manifest.sh`. Everything in this table is tracked by `dotfiles s
 | pi     | `config/pi/themes/` (dir)        | `~/.pi/agent/themes/`                                                |
 | pi     | `config/pi/prompts/` (dir)       | `~/.pi/agent/prompts/`                                               |
 | mcp    | `config/mcp/mcp.json`            | `~/.config/mcp/mcp.json`                                             |
+| t3     | `config/t3/settings.json`        | `~/.t3/userdata/settings.json`                                       |
+| t3     | `config/t3/keybindings.json`     | `~/.t3/userdata/keybindings.json`                                    |
 
 **Optional** (synced only if present):
 
@@ -500,6 +502,27 @@ Do not commit API keys or database passwords. Repo stores only environment varia
 
 ---
 
+## 🖥️ T3 Code
+
+T3 Code runs Pi as its agent provider, so models, auth, skills, instructions and MCP servers stay in Pi's config. T3 adds threads, worktrees, permission modes, diffs and its own injected Pi extension (`delegate_task`, `preview_*`, thread tools, `request_secret`).
+
+**Synced files** (`config/t3/` → `~/.t3/userdata/`):
+
+- `settings.json` — provider instances, environment variable entries, model defaults, `mcpServers` and skill settings. `dotfiles sync` merges it key-wise and never writes these volatile keys to the repo: `providerModelPreferences`, `providerDisplayNamesMigrated`, `githubStarPromptDismissed`, `projectSettingsFolded`.
+- `keybindings.json` — T3 keybindings.
+
+**Not synced:** `~/.t3/userdata/secrets/`, `statev2.sqlite`, `logs/`, `caches/`, `attachments/`, `model-manifest.json`, `shell-environment-cache.json`, `desktop-settings.json`, environment and anonymous ids, and `~/.t3/service.env`. Threads and history stay on the machine.
+
+**1Password credentials:** T3's **Settings → Secrets** is behind the `secret_providers` feature flag, which `config/zsh/.zshrc` exports as `T3CODE_FEATURE_FLAGS`; T3 reads it from the login shell, so restart T3 after changing it. Add a 1Password provider in **Settings → Secrets** (uses the `op` CLI). In the Pi provider's **Environment → Variables**, add one entry per variable the Pi sessions and their MCP servers need, with a reference such as `op://Private/dotfiles-env/OPENROUTER_API_KEY`. T3 stores the reference and resolves it when it starts a session. If 1Password is locked or `op`'s session expired, unlock 1Password and click **Refresh** in **Settings → Providers**. If the build lacks **Settings → Secrets**, put the variables in `~/.t3/service.env` (`chmod 600`, never committed) and restart the service.
+
+Required entries mirror the variables used by `config/mcp/mcp.json` plus `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY`. Pi checks a stored `auth.json` credential before the provider environment variable, so the Anthropic key is not kept in `auth.json`; both terminal Pi and T3 supply it from the `dotfiles-env` item.
+
+**MCP:** T3's **Settings → Tools** list reaches Claude, Codex, OpenCode and ACP agents, not Pi. Keep the servers in `config/mcp/mcp.json` and leave T3's list empty so there is one MCP config. Terminal `pi` keeps loading secrets through `withsecrets`.
+
+**Before committing `settings.json`:** sensitive values should appear only as `op://` references or entries with `"valueRedacted": true`. T3 moves literal secrets to its own secret store on save, but a hand-typed value stays in the file until then.
+
+---
+
 ## 🔑 Anthropic API access
 
 Pi's built-in `anthropic` provider talks directly to `https://api.anthropic.com` using an API key from the environment. No local proxy, rewrite service, or Claude Code dependency is involved.
@@ -564,7 +587,8 @@ find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 -I {} bash -n {}
 │   ├── mcp/                  # Shared MCP server config
 │   ├── terminal/             # starship.toml, .hyper.js, config.ghostty
 │   ├── zsh/                  # .zshrc, aliases.zsh, functions.zsh
-│   └── pi/                   # Pi agent: settings, models, AGENTS.md, skills, prompts…
+│   ├── pi/                   # Pi agent: settings, models, AGENTS.md, skills, prompts…
+│   └── t3/                   # T3 Code settings and keybindings
 ├── .nvmrc                    # Node runtime used by repo tooling
 └── defaults/
     ├── system.sh             # macOS defaults: keyboard, Finder, Dock, screenshots

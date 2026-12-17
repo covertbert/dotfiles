@@ -1,0 +1,126 @@
+{
+  "requireConnectDeviceApproval": true,
+  "defaultModelSelection": {
+    "instanceId": "pi",
+    "model": "openrouter/deepseek/deepseek-v4.1-flash-1214"
+  },
+  "fallbackModelSelection": {
+    "instanceId": "pi",
+    "model": "openai/gpt-6.1-terra",
+    "options": [
+      {
+        "id": "thinking",
+        "value": "high"
+      }
+    ]
+  },
+  "idleCompaction": "onReturn",
+  "providerInstances": {
+    "pi": {
+      "driver": "pi",
+      "environment": [
+        {
+          "name": "OPENROUTER_API_KEY",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true,
+          "secret": {
+            "provider": "1password",
+            "reference": "op://Private/dotfiles-env/OPENROUTER_API_KEY"
+          }
+        },
+        {
+          "name": "ANTHROPIC_API_KEY",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true,
+          "secret": {
+            "provider": "1password",
+            "reference": "op://Private/dotfiles-env/ANTHROPIC_API_KEY"
+          }
+        },
+        {
+          "name": "GITLAB_PERSONAL_ACCESS_TOKEN",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true,
+          "secret": {
+            "provider": "1password",
+            "reference": "op://Private/dotfiles-env/GITLAB_PERSONAL_ACCESS_TOKEN"
+          }
+        },
+        {
+          "name": "LINEARB_API_KEY",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true,
+          "secret": {
+            "provider": "1password",
+            "reference": "op://Private/dotfiles-env/LINEARB_API_KEY"
+          }
+        },
+        {
+          "name": "DD_API_KEY",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true,
+          "secret": {
+            "provider": "1password",
+            "reference": "op://Private/dotfiles-env/DD_API_KEY"
+          }
+        },
+        {
+          "name": "DD_APP_KEY",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true,
+          "secret": {
+            "provider": "1password",
+            "reference": "op://Private/dotfiles-env/DD_APP_KEY"
+          }
+        },
+        {
+          "name": "ZORRO_PRODUCTION_USER",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true,
+          "secret": {
+            "provider": "1password",
+            "reference": "op://Private/dotfiles-env/ZORRO_PRODUCTION_USER"
+          }
+        },
+        {
+          "name": "ZORRO_PRODUCTION_PASSWORD",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true,
+          "secret": {
+            "provider": "1password",
+            "reference": "op://Private/dotfiles-env/ZORRO_PRODUCTION_PASSWORD"
+          }
+        }
+      ],
+      "enabled": true,
+      "usageAccess": "allowed"
+    },
+    "codex": {
+      "driver": "codex",
+      "enabled": false,
+      "usageAccess": "allowed"
+    },
+    "claudeAgent": {
+      "driver": "claudeAgent",
+      "enabled": false,
+      "usageAccess": "allowed"
+    }
+  },
+  "secretProviders": {
+    "1password": {
+      "kind": "one_password",
+      "label": "1Password",
+      "config": {
+        "account": "my.1password.com"
+      }
+    }
+  }
+}

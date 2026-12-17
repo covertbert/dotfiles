@@ -43,6 +43,8 @@ pi|dir|config/pi/themes|${pi_dir}/themes|
 pi|dir|config/pi/prompts|${pi_dir}/prompts|
 mcp|file|config/mcp/mcp.json|${mcp_config}|
 mcp|file|config/mcp/dbhub.toml|${home}/.config/mcp/dbhub.toml|
+t3|json-merge|config/t3/settings.json|${home}/.t3/userdata/settings.json|providerModelPreferences,providerDisplayNamesMigrated,githubStarPromptDismissed,projectSettingsFolded
+t3|file|config/t3/keybindings.json|${home}/.t3/userdata/keybindings.json|
 EOF
 }
 
