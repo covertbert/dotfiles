@@ -79,6 +79,16 @@ Default behaviour, no need to ask first: when a job splits into two or more inde
 - Escalate instead of retrying blindly: one same-protocol retry per failed chunk, then do it in the parent or tell the user the cheap run failed and what a stronger model would cost.
 - Use `delegate_task` for swarms. Use `create_threads` only when the user asks for visible top-level threads.
 
+## Dotfiles
+
+When the user says `ship dotfiles` (or `sync dotfiles`) in any project:
+
+1. Run `dotfiles sync --to repo --yes` to backfill live config into `~/Projects/personal/dotfiles`.
+2. If the repo has changes, stage them, commit with a Conventional Commit message (`chore: sync dotfiles`), and push to `main`. No branch or MR.
+3. Report which managed files changed, or that there was nothing to sync.
+
+Do not run `dotfiles sync --to system` unless the user asks. This trigger overrides the dotfiles repo's own note that `sync` is not Git.
+
 ## Rules
 
 - Ask before expensive workflows (strong-model fanout, large token budgets) or broad fanout beyond about eight children. Cheap `delegate_task` fanout under this policy needs no confirmation.

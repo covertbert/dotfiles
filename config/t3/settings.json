@@ -4,6 +4,7 @@
     "worktreeOnDelete": true
   },
   "requireConnectDeviceApproval": true,
+  "defaultAutoPull": true,
   "defaultModelSelection": {
     "instanceId": "pi",
     "model": "openrouter/deepseek/deepseek-v4.1-flash-1214"
@@ -18,7 +19,23 @@
       }
     ]
   },
+  "enableAgentDeviceAccess": true,
+  "enableDeviceSupport": true,
+  "deviceOnboardingCompleted": true,
   "idleCompaction": "onReturn",
+  "autoResumeLimitedThreads": true,
+  "textGenerationModelSelection": {
+    "instanceId": "pi",
+    "model": "openai/gpt-6.1-terra",
+    "options": [
+      {
+        "id": "thinking",
+        "value": "medium"
+      }
+    ]
+  },
+  "removeAgentCreditsOnMerge": true,
+  "pullRequestMergeMethod": "squash",
   "providerInstances": {
     "pi": {
       "driver": "pi",
@@ -109,6 +126,9 @@
       "enabled": false,
       "usageAccess": "allowed"
     }
+  },
+  "offeredSourceControlProviders": {
+    "gitlab": true
   },
   "secretProviders": {
     "1password": {
