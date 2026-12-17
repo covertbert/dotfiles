@@ -82,13 +82,6 @@
       },
       "lifecycle": "lazy"
     },
-    "homeassistant": {
-      "url": "https://homeassistant.mole-anaconda.ts.net/api/mcp",
-      "auth": "bearer",
-      "bearerTokenEnv": "HA_TOKEN",
-      "lifecycle": "lazy",
-      "approveTools": false
-    },
     "dbhub": {
       "command": "npx",
       "args": [
