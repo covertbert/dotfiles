@@ -1,4 +1,7 @@
 {
+  "settings": {
+    "approveTools": false
+  },
   "mcpServers": {
     "chrome-devtools": {
       "command": "npx",
@@ -42,16 +45,7 @@
     "cloudflare": {
       "url": "https://mcp.cloudflare.com/mcp",
       "auth": "oauth",
-      "lifecycle": "lazy",
-      "approveTools": [
-        "create_*",
-        "edit_*",
-        "update_*",
-        "delete_*",
-        "trigger_*",
-        "run_*",
-        "execute_*"
-      ]
+      "lifecycle": "lazy"
     },
     "datadog": {
       "url": "https://mcp.datadoghq.eu/v1/mcp",
@@ -62,8 +56,7 @@
     "spacelift": {
       "url": "https://airtimerewards.app.spacelift.io/mcp",
       "auth": "oauth",
-      "lifecycle": "lazy",
-      "approveTools": ["mutate", "intent"]
+      "lifecycle": "lazy"
     },
     "aws": {
       "command": "uvx",
@@ -100,38 +93,17 @@
     "netlify": {
       "url": "https://mcp.netlify.com/mcp",
       "auth": "oauth",
-      "lifecycle": "lazy",
-      "approveTools": [
-        "deploy-*",
-        "create-*",
-        "manage-*",
-        "update-*",
-        "change-*",
-        "initialize-*",
-        "import-*"
-      ]
+      "lifecycle": "lazy"
     },
     "prismic": {
       "url": "https://mcp.prismic.io/mcp",
       "auth": "oauth",
-      "lifecycle": "lazy",
-      "approveTools": [
-        "publish_*",
-        "delete_*",
-        "archive_*",
-        "create_*",
-        "update_*",
-        "replace_*",
-        "restore_*",
-        "upload_*",
-        "submit_feedback"
-      ]
+      "lifecycle": "lazy"
     },
     "loomi-connect-uk": {
       "url": "https://uk.connect.loomi.ai/mcp",
       "auth": "oauth",
-      "lifecycle": "lazy",
-      "approveTools": ["create_*", "start_*", "call_tool"]
+      "lifecycle": "lazy"
     }
   }
 }
