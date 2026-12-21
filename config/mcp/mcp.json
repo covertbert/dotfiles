@@ -5,17 +5,22 @@
       "args": ["-y", "chrome-devtools-mcp@latest", "--autoConnect"]
     },
     "gitlab": {
-      "command": "npx",
-      "args": ["-y", "@zereight/mcp-gitlab"],
-      "env": {
-        "GITLAB_PERSONAL_ACCESS_TOKEN": "${GITLAB_PERSONAL_ACCESS_TOKEN}",
-        "GITLAB_API_URL": "https://gitlab.com/api/v4"
+      "url": "https://gitlab.com/api/v4/mcp",
+      "auth": "oauth",
+      "oauth": {
+        "scope": "mcp"
       },
       "lifecycle": "lazy"
     },
     "slack": {
-      "command": "npx",
-      "args": ["-y", "@aaronsb/slack-mcp"],
+      "url": "https://mcp.slack.com/mcp",
+      "auth": "oauth",
+      "oauth": {
+        "clientId": "${SLACK_CLIENT_ID}",
+        "clientSecret": "${SLACK_CLIENT_SECRET}",
+        "redirectUri": "http://localhost:3118/callback",
+        "scope": "search:read.public search:read.private search:read.im search:read.mpim search:read.users search:read.files channels:history groups:history im:history mpim:history channels:read groups:read users:read users:read.email files:read reactions:read pins:read emoji:read"
+      },
       "lifecycle": "lazy"
     },
     "gitguardian": {
@@ -31,9 +36,7 @@
     },
     "linearb": {
       "url": "https://mcp.linearb.io/mcp",
-      "headers": {
-        "x-api-key": "${LINEARB_API_KEY}"
-      },
+      "auth": "oauth",
       "lifecycle": "lazy"
     },
     "cloudflare": {
@@ -52,11 +55,7 @@
     },
     "datadog": {
       "url": "https://mcp.datadoghq.eu/v1/mcp",
-      "headers": {
-        "DD_API_KEY": "${DD_API_KEY}",
-        "DD_APPLICATION_KEY": "${DD_APP_KEY}"
-      },
-      "auth": false,
+      "auth": "oauth",
       "lifecycle": "lazy",
       "approveTools": false
     },

@@ -1,5 +1,25 @@
 [
   {
+    "key": "ctrl+shift+,",
+    "command": "composer.decreaseEffort",
+    "when": "!terminalFocus && !previewFocus && (!editableFocus || composerFocus)"
+  },
+  {
+    "key": "ctrl+shift+.",
+    "command": "composer.increaseEffort",
+    "when": "!terminalFocus && !previewFocus && (!editableFocus || composerFocus)"
+  },
+  {
+    "key": "mod+alt+3",
+    "command": "usage.period.month",
+    "when": "usagePageOpen && isMac"
+  },
+  {
+    "key": "mod+alt+4",
+    "command": "usage.period.quarter",
+    "when": "usagePageOpen && isMac"
+  },
+  {
     "key": "mod+b",
     "command": "sidebar.toggle"
   },
@@ -458,11 +478,11 @@
   {
     "key": "mod+shift+3",
     "command": "usage.period.month",
-    "when": "usagePageOpen"
+    "when": "usagePageOpen && !isMac"
   },
   {
     "key": "mod+shift+4",
     "command": "usage.period.quarter",
-    "when": "usagePageOpen"
+    "when": "usagePageOpen && !isMac"
   }
 ]

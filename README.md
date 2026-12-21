@@ -439,17 +439,18 @@ Then attach from another machine with `herdr --remote workbox`.
 
 **Current servers:**
 
-| Server            | How it runs/auths                                                                       |
-| ----------------- | --------------------------------------------------------------------------------------- |
-| `chrome-devtools` | `npx -y chrome-devtools-mcp@latest`                                                     |
-| `gitlab`          | `npx -y @zereight/mcp-gitlab`, reads `GITLAB_PERSONAL_ACCESS_TOKEN`                     |
-| `gitguardian`     | Remote US MCP at `https://mcp.gitguardian.com/mcp`, OAuth                               |
-| `notion`          | Remote MCP at `https://mcp.notion.com/mcp`, OAuth                                       |
-| `linearb`         | Remote MCP at `https://mcp.linearb.io/mcp`, reads `LINEARB_API_KEY`                     |
-| `datadog`         | Remote EU MCP at `https://mcp.datadoghq.eu/v1/mcp`, reads `DD_API_KEY` and `DD_APP_KEY` |
-| `spacelift`       | Remote MCP at `https://airtimerewards.app.spacelift.io/mcp`, OAuth                      |
-| `aws`             | AWS SigV4 proxy via `uvx`, reads local IAM Identity Center profiles                     |
-| `dbhub`           | Local `npx @bytebase/dbhub`, reads Zsh environment secrets                              |
+| Server            | How it runs/auths                                                                |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `chrome-devtools` | `npx -y chrome-devtools-mcp@latest`                                              |
+| `gitlab`          | Remote MCP at `https://gitlab.com/api/v4/mcp`, OAuth (`mcp` scope)               |
+| `slack`           | Remote MCP at `https://mcp.slack.com/mcp`, OAuth with a pre-registered Slack app |
+| `gitguardian`     | Remote US MCP at `https://mcp.gitguardian.com/mcp`, OAuth                        |
+| `notion`          | Remote MCP at `https://mcp.notion.com/mcp`, OAuth                                |
+| `linearb`         | Remote MCP at `https://mcp.linearb.io/mcp`, OAuth                                |
+| `datadog`         | Remote EU MCP at `https://mcp.datadoghq.eu/v1/mcp`, OAuth                        |
+| `spacelift`       | Remote MCP at `https://airtimerewards.app.spacelift.io/mcp`, OAuth               |
+| `aws`             | AWS SigV4 proxy via `uvx`, reads local IAM Identity Center profiles              |
+| `dbhub`           | Local `npx @bytebase/dbhub`, reads Zsh environment secrets                       |
 
 **GitGuardian setup:**
 
@@ -459,12 +460,28 @@ Then attach from another machine with `herdr --remote workbox`.
 
 Incident details may enter the model context. Avoid retrieving secret values unless needed. Mutating tools require approval; revoking a secret can disrupt services. The hosted MCP server is in beta.
 
+**GitLab setup:**
+
+1. Run `dotfiles deploy`, then restart Pi or run `/reload`.
+2. Connect `gitlab` and complete OAuth in the browser. GitLab registers the client with dynamic client registration and requests the `mcp` scope.
+3. Verify with a read-only tool, such as listing projects.
+
+**Slack setup:**
+
+The Slack MCP server does not support dynamic client registration. Pi needs an internal Slack app with its client ID and client secret.
+
+1. Create an internal Slack app at <https://api.slack.com/apps> with the **Agents → Slack Model Context Protocol (MCP) Server** feature enabled.
+2. Add the user scopes listed in `oauth.scope` of `config/mcp/mcp.json` under **OAuth & Permissions**, and add the redirect URL `http://localhost:3118/callback`.
+3. Add the app's client ID and client secret to the `dotfiles-env` 1Password item as `SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET`. See [Secrets](#secrets).
+4. Run `dotfiles deploy`, restart Pi, connect `slack`, and complete OAuth in the browser.
+
+The default scope list is read-only. Add write scopes such as `chat:write` to both the Slack app and `oauth.scope` only when needed.
+
 **LinearB setup:**
 
-1. In LinearB, go to **Settings → API Tokens** and generate an admin API key.
-2. Add it to the `dotfiles-env` 1Password item as a `LINEARB_API_KEY` field. See [Secrets](#secrets).
-3. Run `dotfiles deploy` to sync `config/mcp/mcp.json` to `~/.config/mcp/mcp.json`.
-4. Restart Pi, then verify MCP server `linearb` connects.
+1. Run `dotfiles deploy`, then restart Pi or run `/reload`.
+2. Connect `linearb` and complete OAuth in the browser. LinearB registers the client with dynamic client registration.
+3. Verify with a read-only query such as listing merged pull requests.
 
 **Spacelift setup:**
 
@@ -476,10 +493,9 @@ Write tools `mutate` and `intent` require explicit approval in Pi.
 
 **Datadog EU setup:**
 
-1. Add `DD_API_KEY` and `DD_APP_KEY` fields to the `dotfiles-env` 1Password item.
-2. Restart Pi so it loads both variables. Datadog server maps `DD_APP_KEY` to its required `DD_APPLICATION_KEY` request header.
-3. Run `dotfiles deploy`, then restart Pi or run `/reload`.
-4. Verify with `mcp({ connect: "datadog" })`, then search and call a harmless read-only tool.
+1. Run `dotfiles deploy`, then restart Pi or run `/reload`.
+2. Connect `datadog` and complete OAuth in the browser. Datadog registers the client with dynamic client registration.
+3. Verify with `mcp({ connect: "datadog" })`, then search and call a harmless read-only tool.
 
 Datadog starts with default `core` toolset. Add named toolsets only when needed; avoid `toolsets=all` unless broad tool discovery is required.
 
@@ -513,13 +529,13 @@ T3 Code runs Pi as its agent provider, so models, auth, skills, instructions and
 
 **Not synced:** `~/.t3/userdata/secrets/`, `statev2.sqlite`, `logs/`, `caches/`, `attachments/`, `model-manifest.json`, `shell-environment-cache.json`, `desktop-settings.json`, environment and anonymous ids, and `~/.t3/service.env`. Threads and history stay on the machine.
 
-**1Password credentials:** T3's **Settings → Secrets** is behind the `secret_providers` feature flag, which `config/zsh/.zshrc` exports as `T3CODE_FEATURE_FLAGS`; T3 reads it from the login shell, so restart T3 after changing it. Add a 1Password provider in **Settings → Secrets** (uses the `op` CLI). In the Pi provider's **Environment → Variables**, add one entry per variable the Pi sessions and their MCP servers need, with a reference such as `op://Private/dotfiles-env/OPENROUTER_API_KEY`. T3 stores the reference and resolves it when it starts a session. If 1Password is locked or `op`'s session expired, unlock 1Password and click **Refresh** in **Settings → Providers**. If the build lacks **Settings → Secrets**, put the variables in `~/.t3/service.env` (`chmod 600`, never committed) and restart the service.
+**Provider credentials:** T3 does not use the 1Password CLI provider. Enter the variables the Pi provider needs in **Environment → Variables** in T3's settings UI: `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`, and the secret variables of enabled MCP servers such as `ZORRO_PRODUCTION_USER`, `ZORRO_PRODUCTION_PASSWORD`, `SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET`. T3 stores the values in its own secret store and writes redacted placeholders (`"valueRedacted": true`) to `settings.json`. If the build lacks that UI, put the variables in `~/.t3/service.env` (`chmod 600`, never committed) and restart the service.
 
-Required entries mirror the variables used by `config/mcp/mcp.json` plus `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY`. Pi checks a stored `auth.json` credential before the provider environment variable, so the Anthropic key is not kept in `auth.json`; both terminal Pi and T3 supply it from the `dotfiles-env` item.
+Required entries mirror the variables used by `config/mcp/mcp.json` plus `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY`. Pi checks a stored `auth.json` credential before the provider environment variable, so the Anthropic key is not kept in `auth.json`; terminal Pi loads it from the `dotfiles-env` item through `withsecrets`, and T3 supplies it from its own secret store.
 
 **MCP:** T3's **Settings → Tools** list reaches Claude, Codex, OpenCode and ACP agents, not Pi. Keep the servers in `config/mcp/mcp.json` and leave T3's list empty so there is one MCP config. Terminal `pi` keeps loading secrets through `withsecrets`.
 
-**Before committing `settings.json`:** sensitive values should appear only as `op://` references or entries with `"valueRedacted": true`. T3 moves literal secrets to its own secret store on save, but a hand-typed value stays in the file until then.
+**Before committing `settings.json`:** sensitive values must appear only as empty or redacted entries with `"valueRedacted": true`. T3 moves literal secrets to its own secret store on save, but a hand-typed value stays in the file until then.
 
 ---
 
