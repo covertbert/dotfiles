@@ -51,6 +51,30 @@
           "value": "",
           "sensitive": true,
           "valueRedacted": true
+        },
+        {
+          "name": "ZORRO_PRODUCTION_USER",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true
+        },
+        {
+          "name": "ZORRO_PRODUCTION_PASSWORD",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true
+        },
+        {
+          "name": "SLACK_CLIENT_ID",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true
+        },
+        {
+          "name": "SLACK_CLIENT_SECRET",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true
         }
       ],
       "enabled": true,
