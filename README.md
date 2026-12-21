@@ -324,6 +324,7 @@ Local signature verification (`git log --show-signature`, `git verify-commit`) n
 | File/Dir        | Purpose                                                                                                      |
 | --------------- | ------------------------------------------------------------------------------------------------------------ |
 | `settings.json` | Agent settings: enabled models, packages, UI options. The default model is machine-local; see below          |
+| `models.json`   | Overrides for Pi's built-in models: strict tool schemas are off for DeepSeek on OpenRouter; see below        |
 | `AGENTS.md`     | Global agent instructions: simplified technical English for replies and plans, Git workflow, context limits  |
 | `agents/`       | Custom subagents: `worker` writer, `git-workflow` executor and read-only `investigator`                      |
 | `skills/`       | Skill definitions, including `airtime-mobile`, `coderabbit-review`, `git-workflow` and repository toolchains |
@@ -334,7 +335,9 @@ Local signature verification (`git log --show-signature`, `git verify-commit`) n
 
 Sync leaves `defaultProvider`, `defaultModel` and `defaultThinkingLevel` alone, because Pi rewrites them when you switch models. Set them with `/model` or in `~/.pi/agent/settings.json`.
 
-Anthropic, OpenAI and OpenRouter models use Pi's built-in providers, so there is no `models.json`. OpenRouter reads `OPENROUTER_API_KEY` from the [secrets item](#secrets).
+Anthropic, OpenAI and OpenRouter models use Pi's built-in providers. OpenRouter reads `OPENROUTER_API_KEY` from the [secrets item](#secrets). `models.json` adds no providers or models; it only overrides metadata of built-in models.
+
+`models.json` sets `supportsStrictMode: false` for `openrouter/deepseek/deepseek-v4.1-flash-1214`. Pi's model catalog enables strict tool schemas for this model, which makes Pi send `strict: true` on every tool. OpenRouter routes strict requests to the one upstream provider that accepts strict tool schemas (Particle AI, checked December 2026), and that provider rejects a strict request with more than 128 tools with `unsupported_strict_tool_schema`. T3 Code declares all of its tools to models on the `openai-completions` API, so a T3 thread on this model starts with about 116 tools and passes 128 once `tool_search` loads more. With the override the upstream provider does not enforce tool-argument schemas, and OpenRouter can route to any provider that serves the model.
 
 **Installed packages** (from `settings.json`):
 
