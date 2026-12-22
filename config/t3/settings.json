@@ -84,6 +84,11 @@
           "value": "",
           "sensitive": true,
           "valueRedacted": true
+        },
+        {
+          "name": "MCP_UI_VIEWER",
+          "value": "none",
+          "sensitive": false
         }
       ],
       "enabled": true,
