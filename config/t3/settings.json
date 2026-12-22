@@ -22,8 +22,11 @@
   "enableAgentDeviceAccess": true,
   "enableDeviceSupport": true,
   "deviceOnboardingCompleted": true,
+  "sidebarAutoSettleAfterDays": 3,
   "idleCompaction": "onReturn",
   "autoResumeLimitedThreads": true,
+  "sidebarAutoSettleKeepPullRequests": true,
+  "sidebarAutoSettleOnMerge": false,
   "textGenerationModelSelection": {
     "instanceId": "pi",
     "model": "openai/gpt-6.1-terra",
@@ -72,6 +75,12 @@
         },
         {
           "name": "SLACK_CLIENT_SECRET",
+          "value": "",
+          "sensitive": true,
+          "valueRedacted": true
+        },
+        {
+          "name": "GITLAB_PERSONAL_ACCESS_TOKEN",
           "value": "",
           "sensitive": true,
           "valueRedacted": true

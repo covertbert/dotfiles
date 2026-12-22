@@ -4,10 +4,12 @@
   },
   "mcpServers": {
     "chrome-devtools": {
+      "openUi": false,
       "command": "npx",
       "args": ["-y", "chrome-devtools-mcp@latest", "--autoConnect"]
     },
     "gitlab": {
+      "openUi": false,
       "url": "https://gitlab.com/api/v4/mcp",
       "auth": "oauth",
       "oauth": {
@@ -16,6 +18,7 @@
       "lifecycle": "lazy"
     },
     "slack": {
+      "openUi": false,
       "url": "https://mcp.slack.com/mcp",
       "auth": "oauth",
       "oauth": {
@@ -27,38 +30,45 @@
       "lifecycle": "lazy"
     },
     "gitguardian": {
+      "openUi": false,
       "url": "https://mcp.gitguardian.com/mcp",
       "auth": "oauth",
       "lifecycle": "lazy",
       "approveTools": false
     },
     "notion": {
+      "openUi": false,
       "url": "https://mcp.notion.com/mcp",
       "auth": "oauth",
       "lifecycle": "lazy"
     },
     "linearb": {
+      "openUi": false,
       "url": "https://mcp.linearb.io/mcp",
       "auth": "oauth",
       "lifecycle": "lazy"
     },
     "cloudflare": {
+      "openUi": false,
       "url": "https://mcp.cloudflare.com/mcp",
       "auth": "oauth",
       "lifecycle": "lazy"
     },
     "datadog": {
+      "openUi": false,
       "url": "https://mcp.datadoghq.eu/v1/mcp",
       "auth": "oauth",
       "lifecycle": "lazy",
       "approveTools": false
     },
     "spacelift": {
+      "openUi": false,
       "url": "https://airtimerewards.app.spacelift.io/mcp",
       "auth": "oauth",
       "lifecycle": "lazy"
     },
     "aws": {
+      "openUi": false,
       "command": "uvx",
       "args": [
         "--python",
@@ -75,6 +85,7 @@
       "lifecycle": "lazy"
     },
     "dbhub": {
+      "openUi": false,
       "command": "npx",
       "args": [
         "-y",
@@ -91,16 +102,19 @@
       "requestTimeoutMs": 30000
     },
     "netlify": {
+      "openUi": false,
       "url": "https://mcp.netlify.com/mcp",
       "auth": "oauth",
       "lifecycle": "lazy"
     },
     "prismic": {
+      "openUi": false,
       "url": "https://mcp.prismic.io/mcp",
       "auth": "oauth",
       "lifecycle": "lazy"
     },
     "loomi-connect-uk": {
+      "openUi": false,
       "url": "https://uk.connect.loomi.ai/mcp",
       "auth": "oauth",
       "lifecycle": "lazy"
